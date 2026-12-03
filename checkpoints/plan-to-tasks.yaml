@@ -1,0 +1,85 @@
+# Plan-to-Tasks Traceability Checkpoint
+metadata:
+  generated: "2026-12-03"
+  source_plan: "plan.md"
+  target_tasks: "plan.md"
+
+summary:
+  total_plan_items: 17
+  covered_plan_items: 17
+  missing_plan_items: 0
+  coverage_percentage: 100.0
+  total_tasks_generated: 32
+  orphan_tasks: 0
+
+phases:
+  - phase_id: "Phase-1"
+    phase_name: "Setup"
+    items:
+      - item_id: "1.1"
+        tasks: ["T001", "T002", "T003"]
+      - item_id: "1.2"
+        tasks: ["T003", "T004"]
+  - phase_id: "Phase-2"
+    phase_name: "Foundational"
+    items:
+      - item_id: "2.1"
+        tasks: ["T005"]
+      - item_id: "2.2"
+        tasks: ["T007"]
+      - item_id: "2.3"
+        tasks: ["T006", "T008"]
+      - item_id: "3.1"
+        tasks: ["T009"]
+      - item_id: "3.2"
+        tasks: ["T010", "T011"]
+  - phase_id: "Phase-3"
+    phase_name: "Isolated Restoration"
+    items:
+      - item_id: "3.3"
+        tasks: ["T012", "T013"]
+      - item_id: "4.1"
+        tasks: ["T014"]
+      - item_id: "4.3"
+        tasks: ["T015"]
+  - phase_id: "Phase-4"
+    phase_name: "Integrity Validation"
+    items:
+      - item_id: "2.3"
+        tasks: ["T016", "T017"]
+      - item_id: "4.3"
+        tasks: ["T018"]
+  - phase_id: "Phase-5"
+    phase_name: "Application Smoke Tests"
+    items:
+      - item_id: "4.2"
+        tasks: ["T019", "T020"]
+      - item_id: "4.3"
+        tasks: ["T021"]
+  - phase_id: "Phase-6"
+    phase_name: "Reporting"
+    items:
+      - item_id: "5.1"
+        tasks: ["T022", "T025"]
+      - item_id: "5.2"
+        tasks: ["T023", "T025"]
+      - item_id: "5.3"
+        tasks: ["T024"]
+  - phase_id: "Phase-7"
+    phase_name: "Verification and Documentation"
+    items:
+      - item_id: "6.1"
+        tasks: ["T026", "T027", "T028"]
+      - item_id: "6.2"
+        tasks: ["T029", "T030"]
+      - item_id: "6.3"
+        tasks: ["T031", "T032"]
+
+missing_plan_items: []
+orphan_tasks: []
+upstream_trace: []
+
+validation:
+  passed: true
+  errors: []
+  warnings: []

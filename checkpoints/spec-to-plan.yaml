@@ -1,0 +1,90 @@
+# Spec-to-Plan Traceability Checkpoint
+metadata:
+  generated: "2026-12-03"
+  source_spec: "README.md"
+  target_plan: "plan.md"
+
+summary:
+  total_requirements: 9
+  covered_requirements: 9
+  missing_requirements: 0
+  coverage_percentage: 100.0
+
+requirements:
+  - req_id: "REQ-001"
+    req_description: "Users can give a database backup file to the command-line tool"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "1.1"
+        - item_id: "1.2"
+  - req_id: "REQ-002"
+    req_description: "ResQ restores backups only in temporary Docker containers"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "2.2"
+        - item_id: "3.1"
+        - item_id: "3.2"
+        - item_id: "3.3"
+  - req_id: "REQ-003"
+    req_description: "ResQ compares restored row counts and tables with a baseline"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "2.3"
+        - item_id: "4.1"
+  - req_id: "REQ-004"
+    req_description: "ResQ measures and reports restoration duration"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "3.3"
+        - item_id: "5.1"
+  - req_id: "REQ-005"
+    req_description: "ResQ runs configurable application smoke tests against restored data"
+    priority: "P2"
+    plan_mapping:
+      items:
+        - item_id: "4.2"
+  - req_id: "REQ-006"
+    req_description: "ResQ creates clear pass or fail reports"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "5.1"
+        - item_id: "5.2"
+        - item_id: "5.3"
+  - req_id: "REQ-007"
+    req_description: "ResQ has Docker and unit tests"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "6.1"
+        - item_id: "6.2"
+  - req_id: "REQ-008"
+    req_description: "ResQ has a scriptable command line and JSON output"
+    priority: "P1"
+    plan_mapping:
+      items:
+        - item_id: "1.1"
+        - item_id: "1.2"
+        - item_id: "5.1"
+        - item_id: "5.3"
+  - req_id: "REQ-009"
+    req_description: "ResQ can support more databases later"
+    priority: "P2"
+    plan_mapping:
+      items:
+        - item_id: "2.1"
+        - item_id: "2.2"
+        - item_id: "6.3"
+
+missing_requirements: []
+orphan_plan_items: []
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "Requirements were taken from README.md because no formal requirement document was provided."
