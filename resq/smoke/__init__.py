@@ -1,0 +1,1 @@
+"""Application smoke-test support."""

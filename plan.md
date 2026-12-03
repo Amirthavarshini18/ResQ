@@ -8,7 +8,7 @@ Build a backup test tool that works safely in Docker. It will take a PostgreSQL 
 
 ## Technical Context
 
-**Language/Version**: Python 3.12
+**Language/Version**: Python 3.12 or newer (implemented and tested with Python 3.13.5)
 **Primary Dependencies**: Docker SDK for Python, PyYAML, pytest
 **Storage**: No permanent application database; baseline and report files are stored on the local computer
 **Testing**: Small unit tests with pytest; Docker tests; cleanup checks
@@ -155,10 +155,10 @@ No existing migration rule matches this project. No framework-specific rule appl
 
 ### Phase 1: Setup
 
-- [ ] T001 [P] [Plan:1.1] Create pyproject.toml with Python 3.12, CLI entry point, runtime dependencies, and pytest configuration
-- [ ] T002 [P] [Plan:1.1] Create resq package modules and domain models in resq/__init__.py, resq/models.py, and resq/engine/
-- [ ] T003 [Plan:1.1,1.2] Implement argparse and configuration loading in resq/cli.py and resq/config.py
-- [ ] T004 [P] [Plan:1.2] Add backup, baseline, output, and database argument validation in resq/config.py
+- [x] T001 [P] [Plan:1.1] Create pyproject.toml with Python 3.12+, CLI entry point, runtime dependencies, and pytest configuration
+- [x] T002 [P] [Plan:1.1] Create resq package modules and domain models in resq/__init__.py and resq/models.py
+- [x] T003 [Plan:1.1,1.2] Implement argument parsing and configuration loading in resq/cli.py and resq/config.py
+- [x] T004 [P] [Plan:1.2] Check backup, baseline, output, and database settings in resq/config.py
 
 ### Phase 2: Foundational
 

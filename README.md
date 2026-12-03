@@ -133,7 +133,7 @@ Other databases can be added later through a database adapter.
 Before using ResQ, install:
 
 - Docker
-- Python 3.12
+- Python 3.12 or newer (the project is currently tested with Python 3.13.5)
 - PostgreSQL Docker image access
 - A database backup file
 
@@ -148,9 +148,18 @@ The command can also accept:
 - `--config <yaml>` for settings
 - `--database postgres` to select PostgreSQL
 
+## Install for development
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+resq --help
+```
+
 ## Project status
 
-ResQ is in the early setup stage. The implementation plan is ready.
+ResQ is in early development. The Python package and command-line setup are in place, but backup validation is not implemented yet.
 
 The next work is to build:
 

@@ -2,9 +2,9 @@
 
 ## Use Python
 
-**Choice:** Build ResQ with Python 3.12.
+**Choice:** Build ResQ for Python 3.12 and newer. Use Python 3.13.5 for the initial development and tests.
 
-**Why:** Python has useful tools for Docker, databases, and report files. It is a good fit for this first version.
+**Why:** Python has useful tools for Docker, databases, and report files. Supporting Python 3.12 and newer lets the project run with the available Python 3.13.5 installation while keeping compatibility with 3.12.
 
 **Other choices considered:** Go, Java, and .NET. They are more powerful in some situations, but they would add unnecessary setup work at this stage.
 

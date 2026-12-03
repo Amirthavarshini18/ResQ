@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "resq"
+version = "0.1.0"
+description = "Safely test database backups in isolated Docker containers."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "docker>=7.1,<8",
+    "PyYAML>=6,<7",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<9",
+]
+
+[project.scripts]
+resq = "resq.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["resq*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

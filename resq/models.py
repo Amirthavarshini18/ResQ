@@ -1,0 +1,29 @@
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+
+class ResQError(Exception):
+    """Base exception for ResQ errors."""
+
+
+class ConfigurationError(ResQError):
+    """Raised when command or configuration values are invalid."""
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    name: str
+    passed: bool
+    message: str
+    expected: Any | None = None
+    actual: Any | None = None
+
+
+@dataclass
+class ValidationReport:
+    backup: Path
+    passed: bool
+    restore_duration_seconds: float | None = None
+    checks: list[CheckResult] = field(default_factory=list)
+    cleanup_complete: bool = True
