@@ -11,6 +11,10 @@ class ConfigurationError(ResQError):
     """Raised when command or configuration values are invalid."""
 
 
+class BaselineError(ResQError):
+    """Raised when the expected row-count file is invalid."""
+
+
 @dataclass(frozen=True)
 class CheckResult:
     name: str
@@ -27,3 +31,4 @@ class ValidationReport:
     restore_duration_seconds: float | None = None
     checks: list[CheckResult] = field(default_factory=list)
     cleanup_complete: bool = True
+    started_at: str = ""

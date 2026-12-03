@@ -1,0 +1,148 @@
+from datetime import datetime, timezone
+from time import monotonic
+
+import docker
+
+from resq.config import ValidationConfig
+from resq.databases.postgres import PostgresAdapter
+from resq.engine.lifecycle import ensure_image, start_database, wait_until_ready
+from resq.models import CheckResult, ValidationReport
+from resq.reporting.baseline import load_baseline
+
+
+def _short_message(message: str) -> str:
+    limit = 4000
+    if len(message) <= limit:
+        return message
+    return f"{message[:limit]}... (output shortened)"
+
+
+def _add_failure(report: ValidationReport, name: str, error: Exception | str) -> None:
+    report.checks.append(
+        CheckResult(name=name, passed=False, message=_short_message(str(error)))
+    )
+
+
+def run_validation(config: ValidationConfig) -> ValidationReport:
+    baseline = load_baseline(config.baseline)
+    report = ValidationReport(
+        backup=config.backup,
+        passed=False,
+        started_at=datetime.now(timezone.utc).isoformat(),
+    )
+    container = None
+    client = None
+    adapter = PostgresAdapter()
+
+    report.checks.append(
+        CheckResult(
+            name="Baseline",
+            passed=True,
+            message=f"Loaded expected row counts for {len(baseline)} table(s).",
+        )
+    )
+    try:
+        client = docker.from_env(timeout=600)
+        client.ping()
+        report.checks.append(
+            CheckResult(name="Docker", passed=True, message="Docker Engine is available.")
+        )
+        ensure_image(client, config.postgres_image)
+        report.checks.append(
+            CheckResult(
+                name="PostgreSQL image",
+                passed=True,
+                message=f"Using {config.postgres_image}.",
+            )
+        )
+        container, backup_path = start_database(client, config.postgres_image, config.backup)
+        wait_until_ready(container)
+        report.checks.append(
+            CheckResult(
+                name="Isolation",
+                passed=True,
+                message="Temporary database has no network and the backup is mounted read-only.",
+            )
+        )
+
+        restore_started = monotonic()
+        restore_result = adapter.restore(container, backup_path, config.backup.suffix)
+        report.restore_duration_seconds = monotonic() - restore_started
+        restore_message = (
+            "Backup restored successfully."
+            if restore_result.exit_code == 0
+            else _short_message(restore_result.output)
+            or f"Restore command exited with code {restore_result.exit_code}."
+        )
+        report.checks.append(
+            CheckResult(
+                name="Restore",
+                passed=restore_result.exit_code == 0,
+                message=restore_message,
+            )
+        )
+        if restore_result.exit_code != 0:
+            return report
+
+        for table_name, expected_count in baseline.items():
+            count_result = adapter.count_rows(container, table_name)
+            if count_result.exit_code != 0:
+                report.checks.append(
+                    CheckResult(
+                        name=f"Table: {table_name}",
+                        passed=False,
+                        message=_short_message(count_result.output)
+                        or f"Could not read table (exit code {count_result.exit_code}).",
+                        expected=expected_count,
+                    )
+                )
+                continue
+            try:
+                actual_count = int(count_result.output)
+            except ValueError:
+                report.checks.append(
+                    CheckResult(
+                        name=f"Table: {table_name}",
+                        passed=False,
+                        message=f"Could not read a row count: {count_result.output!r}",
+                        expected=expected_count,
+                    )
+                )
+                continue
+            report.checks.append(
+                CheckResult(
+                    name=f"Table: {table_name}",
+                    passed=actual_count == expected_count,
+                    message=(
+                        "Row count matches."
+                        if actual_count == expected_count
+                        else "Row count does not match."
+                    ),
+                    expected=expected_count,
+                    actual=actual_count,
+                )
+            )
+    except docker.errors.DockerException as exc:
+        _add_failure(report, "Docker", exc)
+    except (OSError, RuntimeError, TimeoutError, ValueError) as exc:
+        _add_failure(report, "Validation", exc)
+    finally:
+        if container is not None:
+            try:
+                container.remove(force=True, v=True)
+                report.checks.append(
+                    CheckResult(
+                        name="Cleanup",
+                        passed=True,
+                        message="Temporary database and its storage were removed.",
+                    )
+                )
+            except docker.errors.DockerException as exc:
+                report.cleanup_complete = False
+                _add_failure(report, "Cleanup", exc)
+        if client is not None:
+            client.close()
+        report.passed = report.cleanup_complete and bool(report.checks) and all(
+            check.passed for check in report.checks
+        )
+    return report

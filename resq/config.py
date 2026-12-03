@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 import yaml
 
@@ -13,6 +13,7 @@ class ValidationConfig:
     baseline: Path
     output: Path
     database: str
+    postgres_image: str
 
 
 def _read_settings(config_path: Path | None) -> dict[str, Any]:
@@ -33,7 +34,7 @@ def _read_settings(config_path: Path | None) -> dict[str, Any]:
     if not isinstance(contents, dict):
         raise ConfigurationError("Configuration file must contain a YAML mapping.")
 
-    supported_keys = {"backup", "baseline", "output", "database"}
+    supported_keys = {"backup", "baseline", "output", "database", "postgres_image"}
     unknown_keys = set(contents) - supported_keys
     if unknown_keys:
         names = ", ".join(sorted(str(key) for key in unknown_keys))
@@ -84,12 +85,16 @@ def resolve_validation_config(
     output: Path | None,
     database: str | None,
     config_path: Path | None,
+    postgres_image: str | None = None,
 ) -> ValidationConfig:
     settings = _read_settings(config_path)
     backup_value = backup if backup is not None else settings.get("backup")
     baseline_value = baseline if baseline is not None else settings.get("baseline")
     output_value = output if output is not None else settings.get("output", "reports")
     database_value = database if database is not None else settings.get("database", "postgres")
+    image_value = postgres_image if postgres_image is not None else settings.get(
+        "postgres_image", "postgres:16-alpine"
+    )
 
     if backup_value is None:
         raise ConfigurationError("Provide --backup or set 'backup' in the configuration file.")
@@ -97,10 +102,17 @@ def resolve_validation_config(
         raise ConfigurationError("Provide --baseline or set 'baseline' in the configuration file.")
     if database_value != "postgres":
         raise ConfigurationError("The only supported database is 'postgres'.")
+    if not isinstance(image_value, str) or not image_value.strip() or any(
+        char.isspace() for char in image_value
+    ):
+        raise ConfigurationError("'postgres_image' must be a non-empty Docker image name.")
+    if _as_path(backup_value, "backup").suffix.lower() not in {".dump", ".sql"}:
+        raise ConfigurationError("Backup file must end in .dump or .sql.")
 
     return ValidationConfig(
         backup=_validate_input_file(backup_value, "backup"),
         baseline=_validate_input_file(baseline_value, "baseline"),
         output=_validate_output_directory(output_value),
         database=database_value,
+        postgres_image=image_value,
     )

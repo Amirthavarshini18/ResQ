@@ -35,8 +35,7 @@ flowchart LR
     A["Database backup"] --> B["Start a temporary Docker database"]
     B --> C["Restore the backup"]
     C --> D["Check the restored data"]
-    D --> E["Run application tests"]
-    E --> F["Create a pass or fail report"]
+    D --> E["Create a pass or fail report"]
 ```
 
 ### 1. Add a backup
@@ -66,6 +65,17 @@ A baseline is a JSON file that lists expected results, such as:
 - required tables
 - expected row counts
 
+The baseline file looks like this:
+
+```json
+{
+  "tables": {
+    "customers": 1000,
+    "orders": 2000
+  }
+}
+```
+
 For example:
 
 | Table | Expected rows | Restored rows | Result |
@@ -78,7 +88,7 @@ In this example, 200 orders are missing.
 
 ### 5. Test the application
 
-ResQ can run basic application checks against the restored database.
+Application checks are planned, but are not available yet.
 
 Examples include:
 
@@ -87,7 +97,7 @@ Examples include:
 - retrieving an order
 - calling a core application endpoint
 
-These checks are optional and are configured in a smoke-test file.
+Planned checks include login, opening customer records, and retrieving orders.
 
 ### 6. Create a report
 
@@ -101,9 +111,9 @@ Every report shows:
 - whether restoration succeeded
 - restoration time
 - data differences
-- application test results
 - Docker cleanup status
 - an overall pass or fail result
+- application test results once smoke tests are added
 
 ## Main features
 
@@ -112,10 +122,10 @@ Every report shows:
 - Restores and validates PostgreSQL backups
 - Measures restoration time
 - Compares real row counts with expected row counts
-- Runs optional application smoke tests
 - Produces Markdown and JSON reports
 - Uses a scriptable command-line interface
 - Supports adding database adapters later
+- Application smoke tests are planned but not available yet
 
 ## Initial database support
 
@@ -139,14 +149,32 @@ Before using ResQ, install:
 
 ## Example command
 
+The repository includes a tiny SQL backup and matching baseline you can try:
+
 ```bash
-resq validate --backup backup.dump --baseline baseline.json --output ./reports
+resq validate \
+  --backup examples/demo_backup.sql \
+  --baseline examples/demo_baseline.json
 ```
+
+ResQ starts a PostgreSQL container with no network access, mounts the backup
+read-only, checks the table row counts, removes the temporary container, and
+writes JSON and Markdown reports to `./reports/`. The first run may download
+the PostgreSQL Docker image.
+
+For your own data, replace the example paths with your PostgreSQL `.sql` or
+`.dump` file and a baseline that describes its expected table counts. A
+different PostgreSQL image can be selected with `--postgres-image`.
 
 The command can also accept:
 
 - `--config <yaml>` for settings
 - `--database postgres` to select PostgreSQL
+- `--postgres-image <image>` to choose a PostgreSQL Docker image
+
+A YAML settings file can contain `backup`, `baseline`, `output`, `database`,
+and `postgres_image`. Relative file paths in that file are resolved from the
+folder containing the YAML file.
 
 ## Install for development
 
@@ -159,7 +187,10 @@ resq --help
 
 ## Project status
 
-ResQ is in early development. The Python package and command-line setup are in place, but backup validation is not implemented yet.
+ResQ is in early development. It can restore PostgreSQL `.sql` and `.dump`
+backups in a temporary Docker container, compare table row counts with a JSON
+baseline, and create JSON and Markdown reports. Application smoke tests and
+Docker integration tests are not implemented yet.
 
 More project documentation:
 
@@ -169,13 +200,10 @@ More project documentation:
 
 The next work is to build:
 
-1. the command-line interface
-2. PostgreSQL restore support
-3. Docker isolation and cleanup
-4. data integrity checks
-5. application smoke tests
-6. JSON and Markdown reports
-7. automated tests and documentation
+1. application smoke tests
+2. Docker integration tests using real PostgreSQL containers
+3. more detailed data integrity checks
+4. database adapters beyond PostgreSQL
 
 ## Safety
 

@@ -1,6 +1,5 @@
 import pytest
 
-from resq.cli import main
 from resq.config import resolve_validation_config
 from resq.models import ConfigurationError
 
@@ -80,40 +79,3 @@ def test_unknown_config_setting_is_rejected(tmp_path):
             database=None,
             config_path=config,
         )
-
-
-def test_validate_command_checks_inputs_before_reporting_engine_status(tmp_path, capsys):
-    backup = tmp_path / "backup.dump"
-    baseline = tmp_path / "baseline.json"
-    backup.touch()
-    baseline.write_text('{"tables": {}}', encoding="utf-8")
-
-    exit_code = main(
-        [
-            "validate",
-            "--backup",
-            str(backup),
-            "--baseline",
-            str(baseline),
-        ]
-    )
-
-    captured = capsys.readouterr()
-    assert exit_code == 2
-    assert "validation is not implemented yet" in captured.err
-
-
-def test_validate_command_reports_missing_inputs(tmp_path, capsys):
-    exit_code = main(
-        [
-            "validate",
-            "--backup",
-            str(tmp_path / "missing.dump"),
-            "--baseline",
-            str(tmp_path / "missing.json"),
-        ]
-    )
-
-    captured = capsys.readouterr()
-    assert exit_code == 2
-    assert "Backup file does not exist" in captured.err

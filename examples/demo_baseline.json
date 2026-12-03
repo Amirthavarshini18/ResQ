@@ -1,0 +1,6 @@
+{
+  "tables": {
+    "customers": 2,
+    "orders": 3
+  }
+}

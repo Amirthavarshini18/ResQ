@@ -106,20 +106,20 @@ No existing migration rule matches this project. No framework-specific rule appl
 │   ├── cli.py
 │   ├── config.py
 │   ├── models.py
-│   ├── engine/
-│   │   ├── pipeline.py
-│   │   └── lifecycle.py
+│   ├── reporting/
+│   │   ├── baseline.py
+│   │   ├── json_report.py
+│   │   └── markdown_report.py
 │   ├── databases/
 │   │   ├── base.py
 │   │   └── postgres.py
+│   ├── engine/
+│   │   ├── pipeline.py
+│   │   └── lifecycle.py
 │   ├── smoke/
 │   │   └── runner.py
-│   └── reporting/
-│       ├── json_report.py
-│       └── markdown_report.py
 └── tests/
-    ├── unit/
-    └── integration/
+    └── unit/
 ```
 
 ## Testing Strategy
@@ -166,26 +166,26 @@ No existing migration rule matches this project. No framework-specific rule appl
 
 ### Phase 2: Foundational
 
-- [ ] T005 [Plan:2.1] Define DatabaseAdapter, RestoreResult, IntegrityResult, and HealthResult contracts in resq/databases/base.py
-- [ ] T006 [Plan:2.3] Implement JSON baseline parsing and table/row-count schema validation in resq/config.py
-- [ ] T007 [Plan:2.2] Implement PostgreSQL image, health check, restore command, and query behavior in resq/databases/postgres.py
-- [ ] T008 [Plan:2.3] Implement adapter-independent restored-data integrity comparison in resq/engine/pipeline.py
-- [ ] T009 [Plan:3.1] Implement Docker availability, image, and configuration checks in resq/engine/lifecycle.py
-- [ ] T010 [Plan:3.2] Implement disposable container, volume, and network creation in resq/engine/lifecycle.py
-- [ ] T011 [Plan:3.2] Implement guaranteed cleanup and resource registry in resq/engine/lifecycle.py
+- [x] T005 [Plan:2.1] Define the database adapter contract in resq/databases/base.py
+- [x] T006 [Plan:2.3] Read and validate JSON table-count baselines in resq/reporting/baseline.py
+- [x] T007 [Plan:2.2] Implement PostgreSQL restore and row-count queries in resq/databases/postgres.py
+- [x] T008 [Plan:2.3] Compare expected and restored table counts in resq/engine/pipeline.py
+- [x] T009 [Plan:3.1] Check Docker and find or download the PostgreSQL image in resq/engine/lifecycle.py
+- [x] T010 [Plan:3.2] Start an isolated temporary database and mount the backup read-only in resq/engine/lifecycle.py
+- [x] T011 [Plan:3.2] Remove the temporary container and its storage in resq/engine/pipeline.py
 
 ### Phase 3: Isolated Restoration
 
-- [ ] T012 [US1] [Plan:3.3] Stream PostgreSQL restore input and capture restore logs in resq/databases/postgres.py
-- [ ] T013 [US1] [Plan:3.3] Measure restore start/end timestamps and duration in resq/engine/lifecycle.py
-- [ ] T014 [US1] [Plan:4.1] Sequence Docker lifecycle, PostgreSQL restore, and health verification in resq/engine/pipeline.py
-- [ ] T015 [US1] [Plan:4.3] Convert restore failures into actionable pipeline errors and partial results in resq/engine/pipeline.py
+- [x] T012 [US1] [Plan:3.3] Restore SQL and custom-format PostgreSQL backups and capture output in resq/databases/postgres.py
+- [x] T013 [US1] [Plan:3.3] Measure restore duration in resq/engine/pipeline.py
+- [x] T014 [US1] [Plan:4.1] Run container startup, restore, and data checks in order in resq/engine/pipeline.py
+- [x] T015 [US1] [Plan:4.3] Add restore failures to the report with useful error details in resq/engine/pipeline.py
 
 ### Phase 4: Integrity Validation
 
-- [ ] T016 [US2] [Plan:2.3,4.1] Query required tables and row counts from the restored PostgreSQL database in resq/databases/postgres.py
-- [ ] T017 [US2] [Plan:2.3,4.3] Compare expected and restored values and produce detailed discrepancies in resq/engine/pipeline.py
-- [ ] T018 [US2] [Plan:4.3] Define overall pass/fail result rules for restore and integrity stages in resq/models.py
+- [x] T016 [US2] [Plan:2.3,4.1] Query expected tables and actual row counts in resq/databases/postgres.py
+- [x] T017 [US2] [Plan:2.3,4.3] Show row-count differences in resq/engine/pipeline.py
+- [x] T018 [US2] [Plan:4.3] Set the overall pass/fail result from restore, counts, and cleanup in resq/engine/pipeline.py
 
 ### Phase 5: Application Smoke Tests
 
@@ -195,9 +195,9 @@ No existing migration rule matches this project. No framework-specific rule appl
 
 ### Phase 6: Reporting
 
-- [ ] T022 [P] [US4] [Plan:5.1] Implement deterministic JSON report serialization in resq/reporting/json_report.py
-- [ ] T023 [P] [US4] [Plan:5.2] Implement Markdown pass/fail, metrics, and discrepancy rendering in resq/reporting/markdown_report.py
-- [ ] T024 [US4] [Plan:5.3] Add CLI terminal summary and exit-code mapping in resq/cli.py
+- [x] T022 [P] [US4] [Plan:5.1] Save validation results as JSON in resq/reporting/json_report.py
+- [x] T023 [P] [US4] [Plan:5.2] Save validation results as Markdown in resq/reporting/markdown_report.py
+- [x] T024 [US4] [Plan:5.3] Print the result and return the matching command exit code in resq/cli.py
 - [ ] T025 [US4] [Plan:5.1,5.2] Add report output validation and atomic file writes in resq/reporting/
 
 ### Phase 7: Verification and Documentation
@@ -207,5 +207,5 @@ No existing migration rule matches this project. No framework-specific rule appl
 - [ ] T028 [P] [Plan:6.1] Add unit tests for report rendering and exit-code mapping in tests/unit/test_reporting.py
 - [ ] T029 [Plan:6.2] Add PostgreSQL Docker integration fixtures in tests/integration/
 - [ ] T030 [Plan:6.2] Test valid restore, corrupt backup, baseline mismatch, smoke test failure, and cleanup in tests/integration/
-- [ ] T031 [P] [Plan:6.3] Document installation, Docker prerequisites, CLI usage, and baseline format in README.md
+- [x] T031 [P] [Plan:6.3] Document installation, Docker prerequisites, CLI usage, and baseline format in README.md
 - [ ] T032 [P] [Plan:6.3] Document smoke-test configuration, report schema, supported formats, and adapter extensibility in README.md
