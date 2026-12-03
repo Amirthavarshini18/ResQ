@@ -20,9 +20,10 @@ reports yet.
 ```text
 ResQ/
 ├── README.md
-├── internals.md
-├── plan.md
-├── research.md
+├── docs/
+│   ├── internals.md
+│   ├── plan.md
+│   └── research.md
 ├── pyproject.toml
 ├── .gitignore
 ├── checkpoints/
@@ -37,18 +38,19 @@ ResQ/
 │   └── smoke/
 └── tests/
     └── unit/
+        └── test_config.py
 ```
 
 ### Top-level files
 
 - **`README.md`** — Introduces ResQ, explains the goal, lists requirements, and
   shows how the command is expected to be used.
-- **`internals.md`** — This guide. It explains the purpose of the project files
-  and folders.
-- **`plan.md`** — The step-by-step development plan, with requirements and
+- **`docs/internals.md`** — This guide. It explains the purpose of the project
+  files and folders.
+- **`docs/plan.md`** — The step-by-step development plan, with requirements and
   tasks. Completed setup tasks are checked off here.
-- **`research.md`** — Records the early technical choices, such as starting
-  with Python and PostgreSQL.
+- **`docs/research.md`** — Records the early technical choices, such as
+  starting with Python and PostgreSQL.
 - **`pyproject.toml`** — Python project settings. It names the project,
   lists its dependencies, says Python 3.12 or newer is required, and creates
   the `resq` command when the package is installed.
@@ -125,10 +127,9 @@ Small tests that check one piece of code at a time.
   input files, unsupported settings, and the current `validate` command
   response.
 
-#### `tests/integration/`
-
-Reserved for tests that exercise ResQ together with Docker and a real
-PostgreSQL container. No integration tests have been added yet.
+The planned `tests/integration/` folder will hold tests that exercise ResQ
+together with Docker and a real PostgreSQL container. It has not been created
+yet.
 
 ## Local generated folders
 

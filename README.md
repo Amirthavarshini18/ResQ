@@ -161,6 +161,12 @@ resq --help
 
 ResQ is in early development. The Python package and command-line setup are in place, but backup validation is not implemented yet.
 
+More project documentation:
+
+- [Implementation plan](docs/plan.md)
+- [Technical decisions](docs/research.md)
+- [Project internals](docs/internals.md)
+
 The next work is to build:
 
 1. the command-line interface

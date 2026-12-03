@@ -1,5 +1,7 @@
 # ResQ Decisions in Simple Terms
 
+This document records decisions for the project described in [../README.md](../README.md).
+
 ## Use Python
 
 **Choice:** Build ResQ for Python 3.12 and newer. Use Python 3.13.5 for the initial development and tests.

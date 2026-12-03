@@ -1,8 +1,8 @@
 # Plan-to-Tasks Traceability Checkpoint
 metadata:
   generated: "2026-12-03"
-  source_plan: "plan.md"
-  target_tasks: "plan.md"
+  source_plan: "docs/plan.md"
+  target_tasks: "docs/plan.md"
 
 summary:
   total_plan_items: 17

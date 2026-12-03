@@ -2,7 +2,7 @@
 metadata:
   generated: "2026-12-03"
   source_spec: "README.md"
-  target_plan: "plan.md"
+  target_plan: "docs/plan.md"
 
 summary:
   total_requirements: 9

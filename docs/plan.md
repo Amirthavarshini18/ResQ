@@ -1,6 +1,6 @@
 # Implementation Plan: ResQ
 
-**Date**: 2026-12-03 | **Spec**: README.md-derived requirements
+**Date**: 2026-12-03 | **Spec**: ../README.md-derived requirements
 
 ## Summary
 
@@ -40,7 +40,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 
 ### Step 1: [Cross-cutting] Establish project structure and CLI
 - **Requirements**: REQ-001, REQ-008
-- **Design inputs**: README.md, research.md
+- **Design inputs**: ../README.md, research.md
 - **Description**: Set up the Python folders and command-line entry point. Add settings loading, file checks, logging, tests, and simple result types.
 - **Plan items**:
   - **1.1** Create the package layout, pyproject configuration, CLI entry point, and result/exception types.
@@ -48,7 +48,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 
 ### Step 2: [Cross-cutting] Implement database adapter contracts
 - **Requirements**: REQ-002, REQ-003, REQ-009
-- **Design inputs**: README.md, research.md
+- **Design inputs**: ../README.md, research.md
 - **Description**: Create a shared database interface and a PostgreSQL implementation for starting a database, restoring files, checking tables, and counting rows.
 - **Plan items**:
   - **2.1** Define the database-adapter contract and supported-backup metadata.
@@ -57,7 +57,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 
 ### Step 3: [Cross-cutting] Build isolated Docker lifecycle
 - **Requirements**: REQ-002, REQ-004
-- **Design inputs**: README.md, research.md
+- **Design inputs**: ../README.md, research.md
 - **Description**: Start temporary containers and networks. Give the backup as read-only input. Do not publish ports. Remove every created resource and record restore time.
 - **Plan items**:
   - **3.1** Implement Docker availability and image-preparation checks.
@@ -66,7 +66,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 
 ### Step 4: [Cross-cutting] Implement validation pipeline
 - **Requirements**: REQ-003, REQ-005
-- **Design inputs**: README.md, research.md
+- **Design inputs**: ../README.md, research.md
 - **Description**: Run restore, data checks, smoke tests, and report creation in the correct order through one main pipeline.
 - **Plan items**:
   - **4.1** Implement restore completion and data-validation pipeline stages.
@@ -75,7 +75,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 
 ### Step 5: [Cross-cutting] Generate reports and exit codes
 - **Requirements**: REQ-006, REQ-008
-- **Design inputs**: README.md, research.md
+- **Design inputs**: ../README.md, research.md
 - **Description**: Create JSON and Markdown reports with backup details, duration, each check, differences, and cleanup status.
 - **Plan items**:
   - **5.1** Add JSON report serialization and stable schema fields.
@@ -84,7 +84,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 
 ### Step 6: [Cross-cutting] Add integration coverage and documentation
 - **Requirements**: REQ-007, REQ-009
-- **Design inputs**: README.md
+- **Design inputs**: ../README.md
 - **Description**: Test successful restore, damaged backup, data mismatch, smoke-test success/failure, and cleanup. Write setup and usage instructions.
 - **Plan items**:
   - **6.1** Add unit tests for CLI, baseline validation, result evaluation, and rendering.
@@ -96,6 +96,10 @@ No existing migration rule matches this project. No framework-specific rule appl
 ```text
 .
 ├── README.md
+├── docs/
+│   ├── internals.md
+│   ├── plan.md
+│   └── research.md
 ├── pyproject.toml
 ├── resq/
 │   ├── __init__.py
@@ -131,11 +135,11 @@ No existing migration rule matches this project. No framework-specific rule appl
 - **Fallback testing**:
   - Docker tests → mocked Docker lifecycle tests. Real Docker is needed for the full test.
   - Browser tests are not needed because there is no browser interface.
-- **Required environment**: Docker, Python 3.12, a PostgreSQL Docker image, and Docker Python dependencies
+- **Required environment**: Docker, Python 3.12+, a PostgreSQL Docker image, and Docker Python dependencies
 - **Known gap**: Mocked Docker tests cannot prove that a real backup restore works.
 - **Test data**: Use small temporary PostgreSQL backup or SQL files. Use unique names and remove all test data.
 - **Pass criteria**: Restore successfully, find no unresolved data differences, pass configured smoke tests, and leave no temporary containers or networks.
-- **Review checks**: Logs show isolation, cleanup happens after success and failure, reports show metrics and differences, and README instructions are correct.
+- **Review checks**: Logs show isolation, cleanup happens after success and failure, reports show metrics and differences, and ../README.md instructions are correct.
 
 ## Requirement Mapping
 
