@@ -1,164 +1,211 @@
 # ResQ Project Internals
 
-This guide explains what the folders and files in ResQ are for, in simple terms.
-It describes the project as it exists now. Some features are still planned.
+This guide explains the purpose of every project file and folder in simple
+terms. It describes the repository as it exists now. Generated caches are
+explained separately because their contents change automatically.
 
-## How the command works today
+## What happens when you run ResQ
 
-When you run `resq validate`, ResQ:
+The command:
 
-1. Reads command-line options and an optional YAML settings file.
-2. Checks the backup and baseline files and reads expected table counts.
-3. Starts a network-isolated PostgreSQL Docker container and mounts the backup
-   read-only.
-4. Restores the backup, compares expected row counts, and removes the
-   temporary container.
-5. Writes JSON and Markdown reports.
+```bash
+resq validate --backup examples/demo_backup.sql --baseline examples/demo_baseline.json
+```
 
-Application smoke tests and Docker integration tests are not implemented yet.
+uses the files and code in this order:
 
-## Project files and folders
+1. `resq/cli.py` reads the command and its options.
+2. `resq/config.py` checks the file paths and settings.
+3. `resq/reporting/baseline.py` reads expected table row counts.
+4. `resq/engine/lifecycle.py` starts a temporary, network-isolated PostgreSQL
+   container and mounts the backup file read-only.
+5. `resq/databases/postgres.py` restores the backup and reads table row counts.
+6. `resq/engine/pipeline.py` compares actual counts with expected counts and
+   removes the temporary container.
+7. The reporting files write JSON and Markdown results under `reports/`.
+
+Application smoke tests and automated tests that start a real Docker container
+are planned, but are not implemented yet.
+
+## Repository layout
 
 ```text
 ResQ/
+├── .gitignore
 ├── README.md
+├── pyproject.toml
+├── checkpoints/
+│   ├── plan-to-tasks.yaml
+│   └── spec-to-plan.yaml
 ├── docs/
 │   ├── internals.md
 │   ├── plan.md
 │   └── research.md
-├── pyproject.toml
-├── .gitignore
-├── checkpoints/
+├── examples/
+│   ├── demo_backup.sql
+│   └── demo_baseline.json
+├── reports/
+│   ├── resq-2026-12-03T06-31-59.296575_00-00-ab48d26b.md
+│   └── resq-2026-12-03T06-31-59.296575_00-00-b1280a2b.json
 ├── resq/
 │   ├── __init__.py
 │   ├── cli.py
 │   ├── config.py
 │   ├── models.py
 │   ├── databases/
+│   │   ├── __init__.py
+│   │   ├── base.py
+│   │   └── postgres.py
 │   ├── engine/
+│   │   ├── __init__.py
+│   │   ├── lifecycle.py
+│   │   └── pipeline.py
 │   ├── reporting/
+│   │   ├── __init__.py
+│   │   ├── baseline.py
+│   │   ├── json_report.py
+│   │   └── markdown_report.py
 │   └── smoke/
-├── tests/
-│   └── unit/
-│       ├── test_config.py
-│       ├── test_baseline.py
-│       └── test_pipeline.py
-└── examples/
-    ├── demo_backup.sql
-    └── demo_baseline.json
+│       └── __init__.py
+└── tests/
+    └── unit/
+        ├── test_baseline.py
+        ├── test_config.py
+        └── test_pipeline.py
 ```
 
-### Top-level files
+## Files in the project root
 
-- **`README.md`** — Introduces ResQ, explains the goal, lists requirements, and
-  shows how the command is expected to be used.
-- **`docs/internals.md`** — This guide. It explains the purpose of the project
-  files and folders.
-- **`docs/plan.md`** — The step-by-step development plan, with requirements and
-  tasks. Completed setup tasks are checked off here.
-- **`docs/research.md`** — Records the early technical choices, such as
-  starting with Python and PostgreSQL.
-- **`pyproject.toml`** — Python project settings. It names the project,
-  lists its dependencies, says Python 3.12 or newer is required, and creates
-  the `resq` command when the package is installed.
-- **`.gitignore`** — Tells Git to leave local virtual environments, caches, and
-  generated Python files out of version control.
-- **`examples/demo_backup.sql`** — A small PostgreSQL backup to try ResQ with.
-- **`examples/demo_baseline.json`** — Expected row counts for the demo backup.
-- **`reports/`** — Created when ResQ runs; contains JSON and Markdown results.
+- **`.gitignore`** — Tells Git to ignore local environments, Python bytecode,
+  test caches, build output, package metadata, and generated `reports/`.
+- **`README.md`** — The quick introduction to ResQ. It describes what ResQ
+  does, how to try the demo, and which features are still planned.
+- **`pyproject.toml`** — Python package settings. It sets Python 3.12+ as the
+  minimum, lists Docker and YAML dependencies, lists pytest for development,
+  and creates the `resq` terminal command.
 
-### `checkpoints/`
+## `checkpoints/`
 
-These YAML files track whether the plan covers the requirements and whether
-each planned item has tasks.
+These YAML files track how the implementation plan covers its requirements
+and tasks.
 
-- **`spec-to-plan.yaml`** — Connects each requirement to the plan items that
-  address it.
-- **`plan-to-tasks.yaml`** — Connects each plan item to its implementation
-  tasks.
+- **`plan-to-tasks.yaml`** — Connects each numbered plan item to the task IDs
+  that implement it.
+- **`spec-to-plan.yaml`** — Connects each requirement (`REQ-001`, etc.) to the
+  plan items that cover it.
 
-### `resq/`
+## `docs/`
 
-This is the Python code for ResQ.
+Project documentation. `README.md` stays in the root; the other Markdown guides
+are kept here.
 
-- **`__init__.py`** — Marks this folder as the `resq` Python package and stores
-  the current package version.
-- **`cli.py`** — Defines the `resq` command and its `validate` subcommand. It
-  reads options, starts validation, writes reports, and returns a success or
-  failure code.
-- **`config.py`** — Reads command options and optional YAML settings. It checks
-  that required input files exist, accepts only supported settings, and checks
-  the output path and PostgreSQL image name. Command-line values take priority
-  over values in the YAML file.
-- **`models.py`** — Holds shared data types for validation results and clear
-  errors for invalid input.
+- **`internals.md`** — This guide. It explains the current files and folders.
+- **`plan.md`** — The implementation plan, requirement map, and task list.
+- **`research.md`** — Explains the early technical choices, such as Python,
+  Docker, PostgreSQL, JSON baselines, and report formats.
 
-#### `resq/databases/`
+## `examples/`
 
-Holds code for working with a specific database.
+Small files that let you try ResQ without supplying your own backup.
 
-- **`__init__.py`** — Marks the folder as a Python package.
-- **`base.py`** — Describes the common actions a database adapter must provide.
-- **`postgres.py`** — Restores PostgreSQL backups and reads table row counts.
+- **`demo_backup.sql`** — A PostgreSQL SQL backup that creates two tables and
+  adds two customers and three orders.
+- **`demo_baseline.json`** — The expected row counts for the demo backup:
+  two customers and three orders.
 
-#### `resq/engine/`
-
-Runs the validation steps and manages the temporary database container.
-
-- **`__init__.py`** — Marks the folder as a Python package.
-- **`pipeline.py`** — Restores the backup, checks expected row counts, and
-  tracks the overall result.
-- **`lifecycle.py`** — Finds the PostgreSQL image, starts the isolated
-  container, waits for it, and supports cleanup.
-
-#### `resq/reporting/`
-
-Reads the expected row counts and creates the result reports.
-
-- **`__init__.py`** — Marks the folder as a Python package.
-- **`baseline.py`** — Reads and checks the JSON table-count list before Docker
-  starts.
-- **`json_report.py`** — Saves the result as JSON.
-- **`markdown_report.py`** — Saves a human-readable report.
-
-#### `resq/smoke/`
-
-Reserved for optional checks that test whether an application works with the
-restored database. Smoke-test execution has not been added yet.
-
-- **`__init__.py`** — Marks the folder as a Python package.
-
-### `tests/`
-
-Automated checks for ResQ. Run them from the project root with:
+Run them from the repository root with:
 
 ```bash
-python -m pytest
+resq validate --backup examples/demo_backup.sql --baseline examples/demo_baseline.json
 ```
 
-#### `tests/unit/`
+## `reports/`
 
-Small tests that check one piece of code at a time.
+ResQ creates this folder by default when you run a validation. Each run creates
+a Markdown report and a JSON report. New runs get new timestamped filenames;
+the example names below are the reports currently in this repository.
 
+- **`resq-2026-12-03T06-31-59.296575_00-00-ab48d26b.md`** — The human-readable
+  result from the demo run. It shows PASS, restore duration, expected and actual
+  row counts, and cleanup status.
+- **`resq-2026-12-03T06-31-59.296575_00-00-b1280a2b.json`** — The same demo
+  result in JSON, for programs and scripts to read.
+
+Report files are generated output, not source code. Git ignores this folder.
+Use `--output <folder>` if you want to save results somewhere else.
+
+## `resq/`
+
+The Python source code for the ResQ command.
+
+- **`__init__.py`** — Marks `resq` as a Python package and sets its version to
+  `0.1.0`.
+- **`cli.py`** — Defines `resq validate`, its options, printed results, report
+  creation, and exit codes.
+- **`config.py`** — Reads command options and optional YAML settings. It checks
+  backup and baseline files, supported database type, PostgreSQL image name,
+  and report folder. Command-line options override YAML settings.
+- **`models.py`** — Defines shared result and error types. `CheckResult`
+  represents one check, and `ValidationReport` holds the outcome for a run.
+
+### `resq/databases/`
+
+Code for database-specific restore and query operations.
+
+- **`__init__.py`** — Marks this folder as a Python package.
+- **`base.py`** — Defines the common database-adapter actions and the result
+  returned from a database command.
+- **`postgres.py`** — Restores `.sql` files with `psql`, restores `.dump` files
+  with `pg_restore`, and counts rows in named tables.
+
+### `resq/engine/`
+
+Code that runs the test and manages the temporary database.
+
+- **`__init__.py`** — Marks this folder as a Python package.
+- **`lifecycle.py`** — Finds or downloads the PostgreSQL Docker image, starts
+  an isolated container, mounts the backup read-only, and waits for PostgreSQL
+  to finish starting.
+- **`pipeline.py`** — Runs the checks in order, compares row counts, records
+  errors and restore time, and removes the container after success or failure.
+
+### `resq/reporting/`
+
+Code for reading the expected data and saving the results.
+
+- **`__init__.py`** — Marks this folder as a Python package.
+- **`baseline.py`** — Reads the JSON baseline and checks table names and
+  expected row counts before Docker starts.
+- **`json_report.py`** — Saves a machine-readable JSON report.
+- **`markdown_report.py`** — Saves a report that is easy for people to read.
+
+### `resq/smoke/`
+
+- **`__init__.py`** — Marks this folder as a Python package. Application smoke
+  test code is planned but has not been added yet.
+
+## `tests/unit/`
+
+Small automated tests that run without starting a real PostgreSQL container.
+Run them from the project root with `python -m pytest`.
+
+- **`test_baseline.py`** — Checks that good baseline JSON is accepted and
+  malformed table names or counts are rejected.
 - **`test_config.py`** — Checks YAML settings, command-line overrides, missing
-  input files, and unsupported settings.
-- **`test_baseline.py`** — Checks valid and invalid baseline files.
-- **`test_pipeline.py`** — Checks successful validation, row-count mismatch,
-  and cleanup using a fake Docker client.
+  backup files, and unknown settings.
+- **`test_pipeline.py`** — Uses a fake Docker client to check that a passing
+  run succeeds, a row-count mismatch fails, and cleanup is requested.
 
-Docker integration tests using a real PostgreSQL container have not been added
-yet.
+## Generated local files and folders
 
-## Local generated folders
+These are created by Python or development tools, not written as project
+source:
 
-These folders may appear on a developer's computer. They are created by tools,
-not maintained as project source:
+- **`.venv/`** — The local Python environment and installed packages.
+- **`__pycache__/` and `*.pyc`** — Cached Python bytecode created when code is
+  run.
+- **`.pytest_cache/`** — Results cached by pytest between test runs.
+- **`resq.egg-info/`** — Package metadata created when ResQ is installed in
+  editable mode.
 
-- **`.venv/`** — The local Python environment and installed packages. Create it
-  with `python3 -m venv .venv`.
-- **`.pytest_cache/`** — Temporary information saved by pytest between test
-  runs.
-- **`resq.egg-info/`** — Package information generated when ResQ is installed
-  in editable mode.
-
-These generated folders are ignored by Git and do not need to be edited.
+Git ignores these generated files and folders.
