@@ -26,3 +26,6 @@ include = ["resq*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "integration: tests that use a real Docker Engine and PostgreSQL container",
+]

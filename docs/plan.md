@@ -205,7 +205,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 - [ ] T026 [P] [Plan:6.1] Add unit tests for CLI and configuration validation in tests/unit/test_cli.py and tests/unit/test_config.py
 - [ ] T027 [P] [Plan:6.1] Add unit tests for baseline parsing and integrity comparison in tests/unit/test_baseline.py
 - [ ] T028 [P] [Plan:6.1] Add unit tests for report rendering and exit-code mapping in tests/unit/test_reporting.py
-- [ ] T029 [Plan:6.2] Add PostgreSQL Docker integration fixtures in tests/integration/
-- [ ] T030 [Plan:6.2] Test valid restore, corrupt backup, baseline mismatch, smoke test failure, and cleanup in tests/integration/
+- [x] T029 [Plan:6.2] Add real PostgreSQL Docker integration fixtures in tests/integration/conftest.py
+- [x] T030 [Plan:6.2] Test SQL and .dump restore, invalid SQL, missing table, row-count mismatch, and cleanup in tests/integration/test_docker_restore.py
 - [x] T031 [P] [Plan:6.3] Document installation, Docker prerequisites, CLI usage, and baseline format in README.md
 - [ ] T032 [P] [Plan:6.3] Document smoke-test configuration, report schema, supported formats, and adapter extensibility in README.md

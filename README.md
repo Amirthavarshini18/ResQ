@@ -185,12 +185,30 @@ python -m pip install -e ".[dev]"
 resq --help
 ```
 
+## Run tests
+
+Run the unit tests without Docker:
+
+```bash
+python -m pytest -m "not integration"
+```
+
+Run the integration tests against a real Docker Engine and PostgreSQL:
+
+```bash
+python -m pytest -m integration
+```
+
+The integration tests need Docker running. They test SQL and `.dump` restores,
+invalid backups, missing tables, row-count mismatches, and container cleanup.
+
 ## Project status
 
 ResQ is in early development. It can restore PostgreSQL `.sql` and `.dump`
 backups in a temporary Docker container, compare table row counts with a JSON
 baseline, and create JSON and Markdown reports. Application smoke tests and
-Docker integration tests are not implemented yet.
+additional database support are not implemented yet. Real-Docker integration
+tests run locally and in GitHub Actions.
 
 More project documentation:
 
@@ -201,9 +219,8 @@ More project documentation:
 The next work is to build:
 
 1. application smoke tests
-2. Docker integration tests using real PostgreSQL containers
-3. more detailed data integrity checks
-4. database adapters beyond PostgreSQL
+2. deeper data integrity checks
+3. database adapters beyond PostgreSQL
 
 ## Safety
 

@@ -24,8 +24,8 @@ uses the files and code in this order:
    removes the temporary container.
 7. The reporting files write JSON and Markdown results under `reports/`.
 
-Application smoke tests and automated tests that start a real Docker container
-are planned, but are not implemented yet.
+Application smoke tests are planned. Real-Docker integration tests are in
+`tests/integration/` and use temporary PostgreSQL containers.
 
 ## Repository layout
 
@@ -34,6 +34,9 @@ ResQ/
 ├── .gitignore
 ├── README.md
 ├── pyproject.toml
+├── .github/
+│   └── workflows/
+│       └── tests.yml
 ├── checkpoints/
 │   ├── plan-to-tasks.yaml
 │   └── spec-to-plan.yaml
@@ -68,6 +71,9 @@ ResQ/
 │   └── smoke/
 │       └── __init__.py
 └── tests/
+    ├── integration/
+    │   ├── conftest.py
+    │   └── test_docker_restore.py
     └── unit/
         ├── test_baseline.py
         ├── test_config.py
@@ -82,7 +88,16 @@ ResQ/
   does, how to try the demo, and which features are still planned.
 - **`pyproject.toml`** — Python package settings. It sets Python 3.12+ as the
   minimum, lists Docker and YAML dependencies, lists pytest for development,
-  and creates the `resq` terminal command.
+  creates the `resq` terminal command, and registers the integration-test
+  marker.
+
+## `.github/workflows/`
+
+GitHub Actions runs checks automatically when code is pushed or a pull
+request is opened.
+
+- **`tests.yml`** — Installs the project, runs unit tests, checks that Docker is
+  available, and runs the real-Docker integration tests.
 
 ## `checkpoints/`
 
@@ -184,7 +199,12 @@ Code for reading the expected data and saving the results.
 - **`__init__.py`** — Marks this folder as a Python package. Application smoke
   test code is planned but has not been added yet.
 
-## `tests/unit/`
+## `tests/`
+
+Automated tests. Run unit tests with `python -m pytest -m "not integration"`.
+Run the real-Docker tests with `python -m pytest -m integration`.
+
+### `tests/unit/`
 
 Small automated tests that run without starting a real PostgreSQL container.
 Run them from the project root with `python -m pytest`.
@@ -195,6 +215,20 @@ Run them from the project root with `python -m pytest`.
   backup files, and unknown settings.
 - **`test_pipeline.py`** — Uses a fake Docker client to check that a passing
   run succeeds, a row-count mismatch fails, and cleanup is requested.
+
+### `tests/integration/`
+
+These tests need a working Docker Engine and use real temporary PostgreSQL
+containers.
+
+- **`conftest.py`** — Checks Docker availability, prepares the PostgreSQL
+  image, and provides a helper for checking that test containers were removed.
+- **`test_docker_restore.py`** — Runs ResQ against SQL and custom-format
+  `.dump` backups. It checks successful restoration, invalid SQL, missing
+  tables, row-count mismatches, reports, and container cleanup.
+
+GitHub Actions runs these tests automatically with
+`.github/workflows/tests.yml`.
 
 ## Generated local files and folders
 
