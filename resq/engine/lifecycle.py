@@ -9,6 +9,15 @@ _BACKUP_MOUNT_PATH = "/resq-input/backup"
 _READY_TIMEOUT_SECONDS = 60
 
 
+def create_network(client: docker.DockerClient, name: str):
+    return client.networks.create(
+        name,
+        driver="bridge",
+        internal=True,
+        labels={"com.resq.managed": "true"},
+    )
+
+
 def ensure_image(client: docker.DockerClient, image_name: str) -> None:
     try:
         client.images.get(image_name)
@@ -20,16 +29,18 @@ def start_database(
     client: docker.DockerClient,
     image_name: str,
     backup_path: Path,
+    network_name: str | None = None,
 ) -> tuple[Container, str]:
     container_backup_path = f"{_BACKUP_MOUNT_PATH}{backup_path.suffix.lower()}"
+    container_name = f"resq-{uuid.uuid4().hex[:12]}"
     container = client.containers.create(
         image_name,
-        name=f"resq-{uuid.uuid4().hex[:12]}",
+        name=container_name,
         labels={"com.resq.managed": "true"},
         environment={
             "POSTGRES_DB": "resq",
             "POSTGRES_USER": "resq",
-            "POSTGRES_PASSWORD": uuid.uuid4().hex,
+            "POSTGRES_PASSWORD": "resq-validation",
         },
         volumes={
             str(backup_path): {
@@ -37,7 +48,7 @@ def start_database(
                 "mode": "ro",
             }
         },
-        network_mode="none",
+        network_mode=network_name if network_name else "none",
         ports={},
         security_opt=["no-new-privileges:true"],
         shm_size="128m",

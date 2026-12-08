@@ -1,0 +1,123 @@
+metadata:
+  generated: "2026-12-08"
+  source_tasks: "docs/plan.md"
+  last_updated: "2026-12-08"
+
+summary:
+  total_tasks: 32
+  completed_tasks: 29
+  in_progress_tasks: 0
+  pending_tasks: 3
+  completion_percentage: 90.6
+
+tasks:
+  - task_id: "T019"
+    description: "Implement configurable smoke-test command execution."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "resq/smoke/runner.py"
+          changes:
+            - line_start: 1
+              line_end: 120
+              change_type: "added"
+              description: "Added smoke YAML loading and Docker smoke execution."
+    verification:
+      build_passed: true
+      test_results:
+        command: "python -m pytest -q"
+        passed: 25
+        failed: 0
+        skipped: 0
+        failures: []
+    upstream_trace:
+      plan_item: "4.2"
+      requirements: ["REQ-005"]
+
+  - task_id: "T020"
+    description: "Inject the restored database connection into smoke-test containers."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "resq/engine/lifecycle.py"
+          changes:
+            - line_start: 11
+              line_end: 72
+              change_type: "modified"
+              description: "Added private network support and temporary database settings."
+        - file: "resq/engine/pipeline.py"
+          changes:
+            - line_start: 40
+              line_end: 149
+              change_type: "modified"
+              description: "Created the smoke network and ran the app container against it."
+    verification:
+      build_passed: true
+      test_results:
+        command: "python -m pytest -m integration -vv"
+        passed: 6
+        failed: 0
+        skipped: 0
+        failures: []
+    upstream_trace:
+      plan_item: "4.2"
+      requirements: ["REQ-005"]
+
+  - task_id: "T021"
+    description: "Capture smoke-test status, output, duration, and failures."
+    status: "completed"
+    implementation:
+      files_changed:
+        - file: "resq/models.py"
+          changes:
+            - line_start: 35
+              line_end: 50
+              change_type: "modified"
+              description: "Added smoke duration to the validation report."
+        - file: "resq/reporting/markdown_report.py"
+          changes:
+            - line_start: 20
+              line_end: 45
+              change_type: "modified"
+              description: "Added smoke-test duration to Markdown reports."
+    verification:
+      build_passed: true
+      test_results:
+        command: "python -m pytest -q"
+        passed: 25
+        failed: 0
+        skipped: 0
+        failures: []
+    upstream_trace:
+      plan_item: "4.3"
+      requirements: ["REQ-005"]
+
+pending_tasks:
+  - task_id: "T025"
+    blocked_by: []
+  - task_id: "T028"
+    blocked_by: []
+  - task_id: "T032"
+    blocked_by: []
+
+untracked_changes: []
+
+traceability_chain:
+  - chain_id: "TRACE-REQ-005"
+    requirement: "REQ-005"
+    plan_item: "4.2"
+    tasks: ["T019", "T020", "T021"]
+    files:
+      - "resq/smoke/runner.py"
+      - "resq/engine/lifecycle.py"
+      - "resq/engine/pipeline.py"
+      - "resq/models.py"
+      - "resq/reporting/markdown_report.py"
+    status: "complete"
+
+validation:
+  passed: true
+  errors: []
+  warnings:
+    - "Smoke-test support is Docker-based and does not provide an application HTTP runner."
+  blocking_issues: []

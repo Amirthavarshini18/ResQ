@@ -17,18 +17,25 @@ def _write_baseline(path: Path, tables: dict[str, int]) -> Path:
     return path
 
 
-def _run_validation(backup: Path, baseline: Path, output: Path, capsys) -> tuple[int, str]:
-    exit_code = main(
-        [
-            "validate",
-            "--backup",
-            str(backup),
-            "--baseline",
-            str(baseline),
-            "--output",
-            str(output),
-        ]
-    )
+def _run_validation(
+    backup: Path,
+    baseline: Path,
+    output: Path,
+    capsys,
+    smoke: Path | None = None,
+) -> tuple[int, str]:
+    arguments = [
+        "validate",
+        "--backup",
+        str(backup),
+        "--baseline",
+        str(baseline),
+        "--output",
+        str(output),
+    ]
+    if smoke is not None:
+        arguments.extend(["--smoke", str(smoke)])
+    exit_code = main(arguments)
     return exit_code, capsys.readouterr().out
 
 
@@ -182,4 +189,48 @@ def test_row_count_mismatch_fails_and_cleans_up(tmp_path, capsys, managed_contai
         and check["passed"] is False
         for check in report["checks"]
     )
+    _assert_no_new_containers(managed_container_ids, before)
+
+
+def test_application_smoke_test_runs_against_restored_database(
+    tmp_path, capsys, managed_container_ids
+):
+    baseline = _write_baseline(tmp_path / "baseline.json", {"customers": 2, "orders": 3})
+    smoke = tmp_path / "smoke.yaml"
+    smoke.write_text(
+        "image: postgres:16-alpine\n"
+        "command:\n"
+        "  - psql\n"
+        "  - --no-psqlrc\n"
+        "  - --tuples-only\n"
+        "  - --no-align\n"
+        "  - --command\n"
+        "  - SELECT COUNT(*) FROM public.customers;\n"
+        "timeout_seconds: 30\n",
+        encoding="utf-8",
+    )
+    output = tmp_path / "reports"
+    before = managed_container_ids()
+
+    exit_code, terminal_output = _run_validation(
+        _DEMO_BACKUP,
+        baseline,
+        output,
+        capsys,
+        smoke,
+    )
+    report = _load_json_report(output)
+
+    assert exit_code == 0
+    assert "Application smoke test" in terminal_output
+    assert report["passed"] is True
+    smoke_check = next(
+        check
+        for check in report["checks"]
+        if check["name"] == "Application smoke test"
+    )
+    assert smoke_check["passed"] is True
+    assert "2" in smoke_check["message"]
+    assert report["smoke_duration_seconds"] is not None
+    assert report["cleanup_complete"] is True
     _assert_no_new_containers(managed_container_ids, before)

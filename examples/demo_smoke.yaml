@@ -1,0 +1,9 @@
+image: postgres:16-alpine
+command:
+  - psql
+  - --no-psqlrc
+  - --tuples-only
+  - --no-align
+  - --command
+  - SELECT COUNT(*) FROM public.customers;
+timeout_seconds: 30

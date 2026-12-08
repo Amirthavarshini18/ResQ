@@ -79,3 +79,27 @@ def test_unknown_config_setting_is_rejected(tmp_path):
             database=None,
             config_path=config,
         )
+
+
+def test_config_resolves_smoke_file_relative_to_config(tmp_path):
+    backup = tmp_path / "backup.sql"
+    baseline = tmp_path / "baseline.json"
+    smoke = tmp_path / "smoke.yaml"
+    backup.touch()
+    baseline.touch()
+    smoke.write_text("image: postgres:16-alpine\ncommand: [psql, --version]\n")
+    config = tmp_path / "resq.yaml"
+    config.write_text(
+        "backup: backup.sql\nbaseline: baseline.json\nsmoke: smoke.yaml\n",
+        encoding="utf-8",
+    )
+
+    resolved = resolve_validation_config(
+        backup=None,
+        baseline=None,
+        output=None,
+        database=None,
+        config_path=config,
+    )
+
+    assert resolved.smoke_config == smoke

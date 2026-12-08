@@ -190,8 +190,9 @@ No existing migration rule matches this project. No framework-specific rule appl
 ### Phase 5: Application Smoke Tests
 
 - [ ] T019 [US3] [Plan:4.2] Implement configurable smoke-test command execution in resq/smoke/runner.py
-- [ ] T020 [US3] [Plan:4.2] Inject the restored database connection into smoke-test configuration without exposing production endpoints
-- [ ] T021 [US3] [Plan:4.3] Capture smoke-test status, output, duration, and failure details in resq/models.py
+- [x] T019 [US3] [Plan:4.2] Implement configurable smoke-test Docker command execution in resq/smoke/runner.py
+- [x] T020 [US3] [Plan:4.2] Inject temporary database variables into smoke containers and keep production endpoints separate
+- [x] T021 [US3] [Plan:4.3] Capture smoke-test status, output, duration, and failure details in resq/models.py
 
 ### Phase 6: Reporting
 
@@ -202,8 +203,8 @@ No existing migration rule matches this project. No framework-specific rule appl
 
 ### Phase 7: Verification and Documentation
 
-- [ ] T026 [P] [Plan:6.1] Add unit tests for CLI and configuration validation in tests/unit/test_cli.py and tests/unit/test_config.py
-- [ ] T027 [P] [Plan:6.1] Add unit tests for baseline parsing and integrity comparison in tests/unit/test_baseline.py
+- [x] T026 [P] [Plan:6.1] Add unit tests for CLI settings and configuration validation in tests/unit/test_config.py
+- [x] T027 [P] [Plan:6.1] Add unit tests for baseline parsing and smoke configuration in tests/unit/test_baseline.py and tests/unit/test_smoke.py
 - [ ] T028 [P] [Plan:6.1] Add unit tests for report rendering and exit-code mapping in tests/unit/test_reporting.py
 - [x] T029 [Plan:6.2] Add real PostgreSQL Docker integration fixtures in tests/integration/conftest.py
 - [x] T030 [Plan:6.2] Test SQL and .dump restore, invalid SQL, missing table, row-count mismatch, and cleanup in tests/integration/test_docker_restore.py

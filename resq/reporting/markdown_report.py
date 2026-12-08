@@ -25,6 +25,11 @@ def write_markdown_report(report: ValidationReport, output_dir: Path) -> Path:
             else "Not completed"
         ),
         f"- **Cleanup complete:** {'Yes' if report.cleanup_complete else 'No'}",
+        (
+            f"- **Smoke-test time:** {report.smoke_duration_seconds:.2f} seconds"
+            if report.smoke_duration_seconds is not None
+            else "- **Smoke-test time:** Not configured"
+        ),
         "",
         "| Check | Result | Details | Expected | Actual |",
         "|---|---|---|---:|---:|",

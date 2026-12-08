@@ -24,8 +24,8 @@ uses the files and code in this order:
    removes the temporary container.
 7. The reporting files write JSON and Markdown results under `reports/`.
 
-Application smoke tests are planned. Real-Docker integration tests are in
-`tests/integration/` and use temporary PostgreSQL containers.
+Application smoke tests run in a temporary Docker container on the private
+validation network. Real-Docker integration tests are in `tests/integration/`.
 
 ## Repository layout
 
@@ -46,7 +46,8 @@ ResQ/
 │   └── research.md
 ├── examples/
 │   ├── demo_backup.sql
-│   └── demo_baseline.json
+│   ├── demo_baseline.json
+│   └── demo_smoke.yaml
 ├── reports/
 │   ├── resq-2026-12-03T06-31-59.296575_00-00-ab48d26b.md
 │   └── resq-2026-12-03T06-31-59.296575_00-00-b1280a2b.json
@@ -69,7 +70,8 @@ ResQ/
 │   │   ├── json_report.py
 │   │   └── markdown_report.py
 │   └── smoke/
-│       └── __init__.py
+│       ├── __init__.py
+│       └── runner.py
 └── tests/
     ├── integration/
     │   ├── conftest.py
@@ -127,6 +129,8 @@ Small files that let you try ResQ without supplying your own backup.
   adds two customers and three orders.
 - **`demo_baseline.json`** — The expected row counts for the demo backup:
   two customers and three orders.
+- **`demo_smoke.yaml`** — A PostgreSQL application-container command that reads
+  the temporary database and counts customers.
 
 Run them from the repository root with:
 
@@ -196,8 +200,10 @@ Code for reading the expected data and saving the results.
 
 ### `resq/smoke/`
 
-- **`__init__.py`** — Marks this folder as a Python package. Application smoke
-  test code is planned but has not been added yet.
+- **`__init__.py`** — Marks this folder as a Python package.
+- **`runner.py`** — Reads smoke-test YAML, pulls or finds the application image,
+  starts it on the temporary private network, injects database connection
+  variables, captures output and duration, and removes the app container.
 
 ## `tests/`
 

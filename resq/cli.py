@@ -6,7 +6,7 @@ from typing import Sequence
 
 from resq.config import resolve_validation_config
 from resq.engine.pipeline import run_validation
-from resq.models import BaselineError, ConfigurationError
+from resq.models import BaselineError, ConfigurationError, SmokeTestError
 from resq.reporting.json_report import write_json_report
 from resq.reporting.markdown_report import write_markdown_report
 
@@ -32,6 +32,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--postgres-image",
         help="PostgreSQL Docker image to use (default: postgres:16-alpine)",
     )
+    validate.add_argument(
+        "--smoke",
+        type=Path,
+        help="YAML file for an optional application Docker smoke test",
+    )
     return parser
 
 
@@ -47,6 +52,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             database=args.database,
             config_path=args.config,
             postgres_image=args.postgres_image,
+            smoke=args.smoke,
         )
         config.output.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryFile(dir=config.output):
@@ -54,7 +60,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         report = run_validation(config)
         json_path = write_json_report(report, config.output)
         markdown_path = write_markdown_report(report, config.output)
-    except (ConfigurationError, BaselineError, OSError) as exc:
+    except (ConfigurationError, BaselineError, SmokeTestError, OSError) as exc:
         print(f"resq: error: {exc}", file=sys.stderr)
         return 2
 
@@ -64,6 +70,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"{marker}: {check.name} - {check.message}")
     if report.restore_duration_seconds is not None:
         print(f"Restore time: {report.restore_duration_seconds:.2f} seconds")
+    if report.smoke_duration_seconds is not None:
+        print(f"Smoke-test time: {report.smoke_duration_seconds:.2f} seconds")
     print(f"JSON report: {json_path}")
     print(f"Markdown report: {markdown_path}")
     return 0 if report.passed else 1

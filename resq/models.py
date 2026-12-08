@@ -15,6 +15,10 @@ class BaselineError(ResQError):
     """Raised when the expected row-count file is invalid."""
 
 
+class SmokeTestError(ResQError):
+    """Raised when the application smoke-test configuration is invalid."""
+
+
 @dataclass(frozen=True)
 class CheckResult:
     name: str
@@ -32,3 +36,4 @@ class ValidationReport:
     checks: list[CheckResult] = field(default_factory=list)
     cleanup_complete: bool = True
     started_at: str = ""
+    smoke_duration_seconds: float | None = None

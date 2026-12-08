@@ -1,5 +1,6 @@
 from datetime import datetime, timezone
 from time import monotonic
+import uuid
 
 import docker
 
@@ -7,7 +8,9 @@ from resq.config import ValidationConfig
 from resq.databases.postgres import PostgresAdapter
 from resq.engine.lifecycle import ensure_image, start_database, wait_until_ready
 from resq.models import CheckResult, ValidationReport
+from resq.engine.lifecycle import create_network
 from resq.reporting.baseline import load_baseline
+from resq.smoke.runner import load_smoke_config, run_smoke_test
 
 
 def _short_message(message: str) -> str:
@@ -25,6 +28,7 @@ def _add_failure(report: ValidationReport, name: str, error: Exception | str) ->
 
 def run_validation(config: ValidationConfig) -> ValidationReport:
     baseline = load_baseline(config.baseline)
+    smoke = load_smoke_config(config.smoke_config) if config.smoke_config else None
     report = ValidationReport(
         backup=config.backup,
         passed=False,
@@ -32,6 +36,7 @@ def run_validation(config: ValidationConfig) -> ValidationReport:
     )
     container = None
     client = None
+    network = None
     adapter = PostgresAdapter()
 
     report.checks.append(
@@ -55,7 +60,20 @@ def run_validation(config: ValidationConfig) -> ValidationReport:
                 message=f"Using {config.postgres_image}.",
             )
         )
-        container, backup_path = start_database(client, config.postgres_image, config.backup)
+        if smoke is not None:
+            network = create_network(client, f"resq-{uuid.uuid4().hex[:12]}")
+            container, backup_path = start_database(
+                client,
+                config.postgres_image,
+                config.backup,
+                network_name=network.name,
+            )
+        else:
+            container, backup_path = start_database(
+                client,
+                config.postgres_image,
+                config.backup,
+            )
         wait_until_ready(container)
         report.checks.append(
             CheckResult(
@@ -122,6 +140,22 @@ def run_validation(config: ValidationConfig) -> ValidationReport:
                     actual=actual_count,
                 )
             )
+
+        if smoke is not None:
+            smoke_passed, smoke_duration, smoke_output = run_smoke_test(
+                client,
+                network.name,
+                container.name,
+                smoke,
+            )
+            report.smoke_duration_seconds = smoke_duration
+            report.checks.append(
+                CheckResult(
+                    name="Application smoke test",
+                    passed=smoke_passed,
+                    message=_short_message(smoke_output),
+                )
+            )
     except docker.errors.DockerException as exc:
         _add_failure(report, "Docker", exc)
     except (OSError, RuntimeError, TimeoutError, ValueError) as exc:
@@ -137,6 +171,12 @@ def run_validation(config: ValidationConfig) -> ValidationReport:
                         message="Temporary database and its storage were removed.",
                     )
                 )
+            except docker.errors.DockerException as exc:
+                report.cleanup_complete = False
+                _add_failure(report, "Cleanup", exc)
+        if network is not None:
+            try:
+                network.remove()
             except docker.errors.DockerException as exc:
                 report.cleanup_complete = False
                 _add_failure(report, "Cleanup", exc)

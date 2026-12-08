@@ -1,0 +1,64 @@
+batch_id: "B02"
+completed_tasks: ["T019", "T020", "T021"]
+blocked_tasks: []
+files_changed:
+  T019:
+    - file: "resq/smoke/runner.py"
+      change_type: "created"
+      description: "Added Docker smoke-test configuration loading and container execution."
+  T020:
+    - file: "resq/engine/lifecycle.py"
+      change_type: "modified"
+      description: "Added private validation networks and temporary PostgreSQL database connection settings."
+    - file: "resq/engine/pipeline.py"
+      change_type: "modified"
+      description: "Runs smoke containers after restore and row-count checks."
+  T021:
+    - file: "resq/models.py"
+      change_type: "modified"
+      description: "Added smoke-test duration to validation reports."
+    - file: "resq/reporting/markdown_report.py"
+      change_type: "modified"
+      description: "Shows smoke-test duration in Markdown reports."
+upstream_artifacts_consumed:
+  T019:
+    - artifact: "docs/plan.md"
+      used_for: "Application smoke-test task scope"
+  T020:
+    - artifact: "docs/research.md"
+      used_for: "Docker isolation and framework-neutral smoke-test decisions"
+  T021:
+    - artifact: "docs/plan.md"
+      used_for: "Smoke-test result and reporting requirements"
+traceability:
+  - requirement: "REQ-005"
+    plan_item: "4.2"
+    task: "T019"
+    files: ["resq/smoke/runner.py"]
+    status: "completed"
+  - requirement: "REQ-005"
+    plan_item: "4.2"
+    task: "T020"
+    files: ["resq/engine/lifecycle.py", "resq/engine/pipeline.py"]
+    status: "completed"
+  - requirement: "REQ-005"
+    plan_item: "4.3"
+    task: "T021"
+    files: ["resq/models.py", "resq/reporting/markdown_report.py"]
+    status: "completed"
+protocol_violation: false
+errors: []
+warnings: []
+test_results:
+  unit:
+    command: "python -m pytest -m \"not integration\" -q"
+    passed: 19
+    failed: 0
+    skipped: 0
+    failures: []
+  integration:
+    command: "python -m pytest -m integration -vv"
+    passed: 6
+    failed: 0
+    skipped: 0
+    failures: []

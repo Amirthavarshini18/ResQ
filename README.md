@@ -157,6 +157,19 @@ resq validate \
   --baseline examples/demo_baseline.json
 ```
 
+To also run an application Docker smoke test:
+
+```bash
+resq validate \
+  --backup examples/demo_backup.sql \
+  --baseline examples/demo_baseline.json \
+  --smoke examples/demo_smoke.yaml
+```
+
+The smoke YAML contains an application image, command, optional environment
+values, and a timeout. ResQ injects `DATABASE_URL`, `PGHOST`, `PGPORT`,
+`PGDATABASE`, `PGUSER`, `PGPASSWORD`, and `RESQ_DATABASE_*` variables.
+
 ResQ starts a PostgreSQL container with no network access, mounts the backup
 read-only, checks the table row counts, removes the temporary container, and
 writes JSON and Markdown reports to `./reports/`. The first run may download
@@ -171,9 +184,10 @@ The command can also accept:
 - `--config <yaml>` for settings
 - `--database postgres` to select PostgreSQL
 - `--postgres-image <image>` to choose a PostgreSQL Docker image
+- `--smoke <yaml>` to run an application Docker smoke test
 
 A YAML settings file can contain `backup`, `baseline`, `output`, `database`,
-and `postgres_image`. Relative file paths in that file are resolved from the
+`postgres_image`, and `smoke`. Relative file paths in that file are resolved from the
 folder containing the YAML file.
 
 ## Install for development
@@ -200,15 +214,15 @@ python -m pytest -m integration
 ```
 
 The integration tests need Docker running. They test SQL and `.dump` restores,
-invalid backups, missing tables, row-count mismatches, and container cleanup.
+invalid backups, missing tables, row-count mismatches, application smoke tests,
+and container cleanup.
 
 ## Project status
 
 ResQ is in early development. It can restore PostgreSQL `.sql` and `.dump`
 backups in a temporary Docker container, compare table row counts with a JSON
-baseline, and create JSON and Markdown reports. Application smoke tests and
-additional database support are not implemented yet. Real-Docker integration
-tests run locally and in GitHub Actions.
+baseline, run optional application Docker smoke tests, and create JSON and
+Markdown reports. Additional database support is not implemented yet.
 
 More project documentation:
 
