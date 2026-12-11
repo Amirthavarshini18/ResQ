@@ -3,6 +3,7 @@ import uuid
 from dataclasses import asdict
 from pathlib import Path
 
+from resq.reporting.file_writer import write_atomic_text
 from resq.models import ValidationReport
 
 
@@ -13,5 +14,5 @@ def write_json_report(report: ValidationReport, output_dir: Path) -> Path:
     data = asdict(report)
     data["schema_version"] = 1
     data["backup"] = str(report.backup)
-    report_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    write_atomic_text(report_path, json.dumps(data, indent=2) + "\n")
     return report_path

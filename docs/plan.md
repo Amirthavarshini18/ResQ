@@ -199,7 +199,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 - [x] T022 [P] [US4] [Plan:5.1] Save validation results as JSON in resq/reporting/json_report.py
 - [x] T023 [P] [US4] [Plan:5.2] Save validation results as Markdown in resq/reporting/markdown_report.py
 - [x] T024 [US4] [Plan:5.3] Print the result and return the matching command exit code in resq/cli.py
-- [ ] T025 [US4] [Plan:5.1,5.2] Add report output validation and atomic file writes in resq/reporting/
+- [x] T025 [US4] [Plan:5.1,5.2] Validate report output and write each report atomically in resq/reporting/
 
 ### Phase 7: Verification and Documentation
 

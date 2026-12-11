@@ -2,6 +2,7 @@ import uuid
 from pathlib import Path
 
 from resq.models import ValidationReport
+from resq.reporting.file_writer import write_atomic_text
 
 
 def _cell(value: object) -> str:
@@ -41,5 +42,5 @@ def write_markdown_report(report: ValidationReport, output_dir: Path) -> Path:
             f"{_cell(check.actual if check.actual is not None else '')} |"
         )
     lines.append("")
-    report_path.write_text("\n".join(lines), encoding="utf-8")
+    write_atomic_text(report_path, "\n".join(lines))
     return report_path

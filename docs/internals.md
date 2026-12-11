@@ -67,6 +67,7 @@ ResQ/
 │   ├── reporting/
 │   │   ├── __init__.py
 │   │   ├── baseline.py
+│   │   ├── file_writer.py
 │   │   ├── json_report.py
 │   │   └── markdown_report.py
 │   └── smoke/
@@ -195,6 +196,8 @@ Code for reading the expected data and saving the results.
 - **`__init__.py`** — Marks this folder as a Python package.
 - **`baseline.py`** — Reads the JSON baseline and checks table names and
   expected row counts before Docker starts.
+- **`file_writer.py`** — Writes report text to a temporary file first, then
+  replaces the final file only after the write succeeds.
 - **`json_report.py`** — Saves a machine-readable JSON report.
 - **`markdown_report.py`** — Saves a report that is easy for people to read.
 
