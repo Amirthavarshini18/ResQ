@@ -1,6 +1,8 @@
+import json
+
 import pytest
 
-from resq.models import BaselineError
+from resq.models import BaselineError, RelationshipRule
 from resq.reporting.baseline import load_baseline
 
 
@@ -11,7 +13,40 @@ def test_loads_baseline_table_counts(tmp_path):
         encoding="utf-8",
     )
 
-    assert load_baseline(baseline) == {"customers": 2, "public.orders": 5}
+    loaded = load_baseline(baseline)
+    assert loaded.table_counts == {"customers": 2, "public.orders": 5}
+    assert loaded.relationships == ()
+
+
+def test_loads_relationship_checks(tmp_path):
+    baseline = tmp_path / "baseline.json"
+    baseline.write_text(
+        json.dumps(
+            {
+                "tables": {"orders": 3},
+                "relationships": [
+                    {
+                        "table": "orders",
+                        "column": "customer_id",
+                        "references_table": "customers",
+                        "references_column": "id",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    loaded = load_baseline(baseline)
+
+    assert loaded.relationships == (
+        RelationshipRule(
+            table="orders",
+            column="customer_id",
+            references_table="customers",
+            references_column="id",
+        ),
+    )
 
 
 @pytest.mark.parametrize(
@@ -22,6 +57,16 @@ def test_loads_baseline_table_counts(tmp_path):
         '{"tables": {"orders; DROP TABLE users": 1}}',
         '{"tables": {"orders": -1}}',
         '{"tables": {"orders": true}}',
+        '{"tables": {"orders": 1}, "relationships": {}}',
+        (
+            '{"tables": {"orders": 1}, "relationships": [{"table": "orders", '
+            '"column": "customer_id; DROP TABLE users", "references_table": "customers", '
+            '"references_column": "id"}]}'
+        ),
+        (
+            '{"tables": {"orders": 1}, "relationships": [{"table": "orders", '
+            '"column": "customer_id", "references_table": "customers"}]}'
+        ),
     ],
 )
 def test_rejects_invalid_baseline(tmp_path, content):

@@ -53,7 +53,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 - **Plan items**:
   - **2.1** Define the database-adapter contract and supported-backup metadata.
   - **2.2** Implement PostgreSQL restore and health-check behavior for `.dump` and `.sql` files.
-  - **2.3** Add baseline parsing and adapter-independent table-integrity validation.
+  - **2.3** Add baseline parsing and adapter-independent table-integrity validation, including configured record relationships.
 
 ### Step 3: [Cross-cutting] Build isolated Docker lifecycle
 - **Requirements**: REQ-002, REQ-004
@@ -126,7 +126,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 
 - **Application type**: Command-line tool
 - **Important checks**:
-  1. Valid backup restores and passes baseline checks.
+  1. Valid backup restores and passes row-count and configured relationship checks.
   2. Corrupt or unreadable backup fails with a restoration report.
   3. Restored row-count mismatch produces actionable discrepancies.
   4. Configured application smoke test succeeds or fails against the restored database.
@@ -147,7 +147,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 |--------|-------------|------------|------------------------|
 | REQ-001 | Users can ingest a database backup file through the CLI | 1.1, 1.2 | resq/cli.py, resq/config.py |
 | REQ-002 | ResQ restores backups only in disposable Docker containers | 2.2, 3.1, 3.2, 3.3 | resq/databases/postgres.py, resq/engine/lifecycle.py |
-| REQ-003 | ResQ compares restored row counts and required tables with a baseline | 2.3, 4.1 | resq/databases/base.py, resq/engine/pipeline.py |
+| REQ-003 | ResQ compares restored row counts, required tables, and configured relationships with a baseline | 2.3, 4.1 | resq/reporting/baseline.py, resq/databases/base.py, resq/engine/pipeline.py |
 | REQ-004 | ResQ measures and reports restoration duration | 3.3, 5.1 | resq/engine/lifecycle.py, resq/reporting/json_report.py |
 | REQ-005 | ResQ runs configurable application smoke tests against restored data | 4.2 | resq/smoke/runner.py |
 | REQ-006 | ResQ emits actionable pass/fail reports | 5.1, 5.2, 5.3 | resq/reporting/json_report.py, resq/reporting/markdown_report.py |
@@ -186,6 +186,7 @@ No existing migration rule matches this project. No framework-specific rule appl
 - [x] T016 [US2] [Plan:2.3,4.1] Query expected tables and actual row counts in resq/databases/postgres.py
 - [x] T017 [US2] [Plan:2.3,4.3] Show row-count differences in resq/engine/pipeline.py
 - [x] T018 [US2] [Plan:4.3] Set the overall pass/fail result from restore, counts, and cleanup in resq/engine/pipeline.py
+- [x] T033 [Plan:2.3,4.1] Check configured record relationships and report missing references in resq/reporting/baseline.py, resq/databases/postgres.py, and resq/engine/pipeline.py
 
 ### Phase 5: Application Smoke Tests
 

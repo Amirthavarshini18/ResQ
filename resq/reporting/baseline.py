@@ -2,7 +2,7 @@ import json
 import re
 from pathlib import Path
 
-from resq.models import BaselineError
+from resq.models import Baseline, BaselineError, RelationshipRule
 
 _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -18,7 +18,13 @@ def _validate_table_name(value: object) -> str:
     return value
 
 
-def load_baseline(path: Path) -> dict[str, int]:
+def _validate_column_name(value: object, label: str) -> str:
+    if not isinstance(value, str) or not _IDENTIFIER.fullmatch(value):
+        raise BaselineError(f"Invalid {label} column name '{value}'.")
+    return value
+
+
+def load_baseline(path: Path) -> Baseline:
     try:
         content = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -37,4 +43,34 @@ def load_baseline(path: Path) -> dict[str, int]:
                 f"Expected row count for '{table_name}' must be a whole number zero or greater."
             )
         tables[table_name] = expected_count
-    return tables
+
+    raw_relationships = content.get("relationships", [])
+    if not isinstance(raw_relationships, list):
+        raise BaselineError("Baseline 'relationships' must be a list.")
+
+    relationships: list[RelationshipRule] = []
+    required_keys = {
+        "table",
+        "column",
+        "references_table",
+        "references_column",
+    }
+    for index, raw_relationship in enumerate(raw_relationships, start=1):
+        if not isinstance(raw_relationship, dict):
+            raise BaselineError(f"Baseline relationship {index} must be an object.")
+        if set(raw_relationship) != required_keys:
+            raise BaselineError(
+                f"Baseline relationship {index} must contain exactly: "
+                "table, column, references_table, references_column."
+            )
+        relationships.append(
+            RelationshipRule(
+                table=_validate_table_name(raw_relationship["table"]),
+                column=_validate_column_name(raw_relationship["column"], "source"),
+                references_table=_validate_table_name(raw_relationship["references_table"]),
+                references_column=_validate_column_name(
+                    raw_relationship["references_column"], "referenced"
+                ),
+            )
+        )
+    return Baseline(tables, tuple(relationships))

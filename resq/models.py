@@ -28,6 +28,20 @@ class CheckResult:
     actual: Any | None = None
 
 
+@dataclass(frozen=True)
+class RelationshipRule:
+    table: str
+    column: str
+    references_table: str
+    references_column: str
+
+
+@dataclass(frozen=True)
+class Baseline:
+    table_counts: dict[str, int]
+    relationships: tuple[RelationshipRule, ...] = ()
+
+
 @dataclass
 class ValidationReport:
     backup: Path

@@ -2,5 +2,13 @@
   "tables": {
     "customers": 2,
     "orders": 3
-  }
+  },
+  "relationships": [
+    {
+      "table": "orders",
+      "column": "customer_id",
+      "references_table": "customers",
+      "references_column": "id"
+    }
+  ]
 }

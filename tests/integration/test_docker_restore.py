@@ -12,8 +12,15 @@ _ROOT = Path(__file__).resolve().parents[2]
 _DEMO_BACKUP = _ROOT / "examples" / "demo_backup.sql"
 
 
-def _write_baseline(path: Path, tables: dict[str, int]) -> Path:
-    path.write_text(json.dumps({"tables": tables}), encoding="utf-8")
+def _write_baseline(
+    path: Path,
+    tables: dict[str, int],
+    relationships: list[dict[str, str]] | None = None,
+) -> Path:
+    content: dict[str, object] = {"tables": tables}
+    if relationships is not None:
+        content["relationships"] = relationships
+    path.write_text(json.dumps(content), encoding="utf-8")
     return path
 
 
@@ -52,7 +59,18 @@ def _assert_no_new_containers(managed_container_ids, before: set[str]) -> None:
 def test_restores_sql_backup_checks_counts_and_cleans_up(
     tmp_path, capsys, managed_container_ids
 ):
-    baseline = _write_baseline(tmp_path / "baseline.json", {"customers": 2, "orders": 3})
+    baseline = _write_baseline(
+        tmp_path / "baseline.json",
+        {"customers": 2, "orders": 3},
+        [
+            {
+                "table": "orders",
+                "column": "customer_id",
+                "references_table": "customers",
+                "references_column": "id",
+            }
+        ],
+    )
     output = tmp_path / "reports"
     before = managed_container_ids()
 
@@ -69,7 +87,56 @@ def test_restores_sql_backup_checks_counts_and_cleans_up(
         if check["name"].startswith("Table: ")
     }
     assert counts == {"Table: customers": 2, "Table: orders": 3}
+    assert any(
+        check["name"] == "Relationship: orders.customer_id -> customers.id"
+        and check["passed"] is True
+        and check["expected"] == 0
+        and check["actual"] == 0
+        for check in report["checks"]
+    )
     assert len(list(output.glob("*.md"))) == 1
+    _assert_no_new_containers(managed_container_ids, before)
+
+
+def test_missing_relationship_target_fails_and_cleans_up(
+    tmp_path, capsys, managed_container_ids
+):
+    backup = tmp_path / "orphan.sql"
+    backup.write_text(
+        "CREATE TABLE customers (id integer PRIMARY KEY); "
+        "CREATE TABLE orders (id integer PRIMARY KEY, customer_id integer); "
+        "INSERT INTO customers VALUES (1); "
+        "INSERT INTO orders VALUES (1, 1), (2, 99), (3, NULL);",
+        encoding="utf-8",
+    )
+    baseline = _write_baseline(
+        tmp_path / "baseline.json",
+        {"customers": 1, "orders": 3},
+        [
+            {
+                "table": "orders",
+                "column": "customer_id",
+                "references_table": "customers",
+                "references_column": "id",
+            }
+        ],
+    )
+    output = tmp_path / "reports"
+    before = managed_container_ids()
+
+    exit_code, _ = _run_validation(backup, baseline, output, capsys)
+    report = _load_json_report(output)
+
+    assert exit_code == 1
+    assert report["passed"] is False
+    assert report["cleanup_complete"] is True
+    assert any(
+        check["name"] == "Relationship: orders.customer_id -> customers.id"
+        and check["passed"] is False
+        and check["expected"] == 0
+        and check["actual"] == 1
+        for check in report["checks"]
+    )
     _assert_no_new_containers(managed_container_ids, before)
 
 

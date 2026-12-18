@@ -64,6 +64,7 @@ A baseline is a JSON file that lists expected results, such as:
 
 - required tables
 - expected row counts
+- relationships between records
 
 The baseline file looks like this:
 
@@ -72,9 +73,22 @@ The baseline file looks like this:
   "tables": {
     "customers": 1000,
     "orders": 2000
-  }
+  },
+  "relationships": [
+    {
+      "table": "orders",
+      "column": "customer_id",
+      "references_table": "customers",
+      "references_column": "id"
+    }
+  ]
 }
 ```
+
+This relationship rule checks that every non-NULL `orders.customer_id` value
+matches an `id` in `customers`. For example, an order for customer `42` fails
+if there is no customer with ID `42`. This works even if the database does not
+define a foreign-key constraint. The `relationships` list is optional.
 
 For example:
 
@@ -126,6 +140,7 @@ Both reports include:
 - Restores and validates PostgreSQL backups
 - Measures restoration time
 - Compares real row counts with expected row counts
+- Can check that configured record references point to existing rows
 - Can run an optional command in an application Docker image
 - Produces Markdown and JSON reports
 - Uses a scriptable command-line interface
@@ -186,8 +201,9 @@ the temporary resources are removed when the run finishes. Reports go to
 image.
 
 For your own data, replace the example paths with your PostgreSQL `.sql` or
-`.dump` file and a baseline that describes its expected table counts. A
-different PostgreSQL image can be selected with `--postgres-image`.
+`.dump` file and a baseline that describes its expected table counts. You can
+also add relationship rules for important links between records. A different
+PostgreSQL image can be selected with `--postgres-image`.
 
 The command can also accept:
 
@@ -248,8 +264,9 @@ The JSON report has `schema_version` (currently `1`), `backup`, `passed`,
 `started_at`, `restore_duration_seconds`, `smoke_duration_seconds`,
 `cleanup_complete`, and a `checks` list. Each check has a `name`, `passed`,
 `message`, `expected`, and `actual`; expected and actual values are `null`
-when they do not apply. Durations are `null` when that step did not run or did
-not complete.
+when they do not apply. For relationship checks, `expected` is `0` and
+`actual` is the number of records that refer to missing records. Durations are
+`null` when that step did not run or did not complete.
 
 For example, one check in a JSON report looks like this:
 
@@ -314,9 +331,10 @@ and container cleanup.
 ## Project status
 
 ResQ is in early development. It can restore PostgreSQL `.sql` and `.dump`
-backups in a temporary Docker container, compare table row counts with a JSON
-baseline, run optional application Docker smoke tests, and create JSON and
-Markdown reports. Additional database support is not implemented yet.
+backups in a temporary Docker container, compare table row counts and
+configured record relationships with a JSON baseline, run optional
+application Docker smoke tests, and create JSON and Markdown reports.
+Additional database support is not implemented yet.
 
 The smoke-test feature runs a command from a Docker image; ResQ does not
 include a sample application or automatically test a web page. The command

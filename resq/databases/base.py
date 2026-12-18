@@ -3,6 +3,8 @@ from typing import Protocol
 
 from docker.models.containers import Container
 
+from resq.models import RelationshipRule
+
 
 @dataclass(frozen=True)
 class CommandResult:
@@ -14,3 +16,7 @@ class DatabaseAdapter(Protocol):
     def restore(self, container: Container, backup_path: str, suffix: str) -> CommandResult: ...
 
     def count_rows(self, container: Container, table_name: str) -> CommandResult: ...
+
+    def count_missing_references(
+        self, container: Container, relationship: RelationshipRule
+    ) -> CommandResult: ...

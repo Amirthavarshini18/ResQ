@@ -4,6 +4,7 @@ from typing import Any
 from docker.models.containers import Container
 
 from resq.databases.base import CommandResult
+from resq.models import RelationshipRule
 
 _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -32,6 +33,12 @@ def _quoted_table_name(table_name: str) -> str:
             f"Invalid table name '{table_name}'. Use a table name or schema.table with letters, numbers, and underscores."
         )
     return ".".join(f'"{part}"' for part in parts)
+
+
+def _quoted_column_name(column_name: str) -> str:
+    if not _IDENTIFIER.fullmatch(column_name):
+        raise ValueError(f"Invalid column name '{column_name}'.")
+    return f'"{column_name}"'
 
 
 class PostgresAdapter:
@@ -73,5 +80,33 @@ class PostgresAdapter:
             "--dbname=resq",
             "--command",
             f"SELECT COUNT(*) FROM {quoted_table}",
+        ]
+        return _run(container, command)
+
+    def count_missing_references(
+        self, container: Container, relationship: RelationshipRule
+    ) -> CommandResult:
+        source_table = _quoted_table_name(relationship.table)
+        source_column = _quoted_column_name(relationship.column)
+        target_table = _quoted_table_name(relationship.references_table)
+        target_column = _quoted_column_name(relationship.references_column)
+        query = (
+            f"SELECT COUNT(*) FROM {source_table} AS source_row "
+            f"WHERE source_row.{source_column} IS NOT NULL "
+            "AND NOT EXISTS ("
+            f"SELECT 1 FROM {target_table} AS target_row "
+            f"WHERE target_row.{target_column} = source_row.{source_column}"
+            ")"
+        )
+        command = [
+            "psql",
+            "--no-psqlrc",
+            "--quiet",
+            "--tuples-only",
+            "--no-align",
+            "--username=resq",
+            "--dbname=resq",
+            "--command",
+            query,
         ]
         return _run(container, command)

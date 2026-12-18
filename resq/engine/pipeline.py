@@ -43,7 +43,10 @@ def run_validation(config: ValidationConfig) -> ValidationReport:
         CheckResult(
             name="Baseline",
             passed=True,
-            message=f"Loaded expected row counts for {len(baseline)} table(s).",
+            message=(
+                f"Loaded expected row counts for {len(baseline.table_counts)} table(s) "
+                f"and {len(baseline.relationships)} relationship check(s)."
+            ),
         )
     )
     try:
@@ -102,7 +105,7 @@ def run_validation(config: ValidationConfig) -> ValidationReport:
         if restore_result.exit_code != 0:
             return report
 
-        for table_name, expected_count in baseline.items():
+        for table_name, expected_count in baseline.table_counts.items():
             count_result = adapter.count_rows(container, table_name)
             if count_result.exit_code != 0:
                 report.checks.append(
@@ -138,6 +141,49 @@ def run_validation(config: ValidationConfig) -> ValidationReport:
                     ),
                     expected=expected_count,
                     actual=actual_count,
+                )
+            )
+
+        for relationship in baseline.relationships:
+            name = (
+                f"Relationship: {relationship.table}.{relationship.column} -> "
+                f"{relationship.references_table}.{relationship.references_column}"
+            )
+            result = adapter.count_missing_references(container, relationship)
+            if result.exit_code != 0:
+                report.checks.append(
+                    CheckResult(
+                        name=name,
+                        passed=False,
+                        message=_short_message(result.output)
+                        or f"Could not check relationship (exit code {result.exit_code}).",
+                        expected=0,
+                    )
+                )
+                continue
+            try:
+                missing_count = int(result.output)
+            except ValueError:
+                report.checks.append(
+                    CheckResult(
+                        name=name,
+                        passed=False,
+                        message=f"Could not read a missing-reference count: {result.output!r}",
+                        expected=0,
+                    )
+                )
+                continue
+            report.checks.append(
+                CheckResult(
+                    name=name,
+                    passed=missing_count == 0,
+                    message=(
+                        "All references point to existing records."
+                        if missing_count == 0
+                        else f"{missing_count} row(s) reference missing records."
+                    ),
+                    expected=0,
+                    actual=missing_count,
                 )
             )
 
