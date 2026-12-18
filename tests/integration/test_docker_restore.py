@@ -16,10 +16,13 @@ def _write_baseline(
     path: Path,
     tables: dict[str, int],
     relationships: list[dict[str, str]] | None = None,
+    records: list[dict[str, object]] | None = None,
 ) -> Path:
     content: dict[str, object] = {"tables": tables}
     if relationships is not None:
         content["relationships"] = relationships
+    if records is not None:
+        content["records"] = records
     path.write_text(json.dumps(content), encoding="utf-8")
     return path
 
@@ -70,6 +73,13 @@ def test_restores_sql_backup_checks_counts_and_cleans_up(
                 "references_column": "id",
             }
         ],
+        [
+            {
+                "table": "customers",
+                "key": {"id": 1},
+                "values": {"name": "Avery"},
+            }
+        ],
     )
     output = tmp_path / "reports"
     before = managed_container_ids()
@@ -94,7 +104,58 @@ def test_restores_sql_backup_checks_counts_and_cleans_up(
         and check["actual"] == 0
         for check in report["checks"]
     )
+    assert any(
+        check["name"] == "Record: customers where id=1"
+        and check["passed"] is True
+        and check["expected"] == {"name": "Avery"}
+        and check["actual"] == {"name": "Avery"}
+        for check in report["checks"]
+    )
     assert len(list(output.glob("*.md"))) == 1
+    _assert_no_new_containers(managed_container_ids, before)
+
+
+def test_wrong_record_value_fails_and_reports_actual_value(
+    tmp_path, capsys, managed_container_ids
+):
+    baseline = _write_baseline(
+        tmp_path / "baseline.json",
+        {"customers": 2},
+        records=[
+            {
+                "table": "customers",
+                "key": {"id": 1},
+                "values": {"name": "Wrong name"},
+            },
+            {
+                "table": "customers",
+                "key": {"id": 99},
+                "values": {"name": "Missing customer"},
+            },
+        ],
+    )
+    output = tmp_path / "reports"
+    before = managed_container_ids()
+
+    exit_code, _ = _run_validation(_DEMO_BACKUP, baseline, output, capsys)
+    report = _load_json_report(output)
+
+    assert exit_code == 1
+    assert report["passed"] is False
+    assert any(
+        check["name"] == "Record: customers where id=1"
+        and check["passed"] is False
+        and check["expected"] == {"name": "Wrong name"}
+        and check["actual"] == {"name": "Avery"}
+        for check in report["checks"]
+    )
+    assert any(
+        check["name"] == "Record: customers where id=99"
+        and check["passed"] is False
+        and check["expected"] == {"name": "Missing customer"}
+        and check["actual"] == {"matches": 0, "rows": []}
+        for check in report["checks"]
+    )
     _assert_no_new_containers(managed_container_ids, before)
 
 

@@ -1,6 +1,6 @@
 # Spec-to-Plan Traceability Checkpoint
 metadata:
-  generated: "2026-12-03"
+  generated: "2026-12-18"
   source_spec: "README.md"
   target_plan: "docs/plan.md"
 
@@ -28,7 +28,7 @@ requirements:
         - item_id: "3.2"
         - item_id: "3.3"
   - req_id: "REQ-003"
-    req_description: "ResQ compares restored row counts and tables with a baseline"
+    req_description: "ResQ compares restored row counts, tables, relationships, and selected record values with a baseline"
     priority: "P1"
     plan_mapping:
       items:

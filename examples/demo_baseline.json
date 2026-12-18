@@ -10,5 +10,16 @@
       "references_table": "customers",
       "references_column": "id"
     }
+  ],
+  "records": [
+    {
+      "table": "customers",
+      "key": {
+        "id": 1
+      },
+      "values": {
+        "name": "Avery"
+      }
+    }
   ]
 }

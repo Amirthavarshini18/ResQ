@@ -1,6 +1,6 @@
 # Plan-to-Tasks Traceability Checkpoint
 metadata:
-  generated: "2026-12-03"
+  generated: "2026-12-18"
   source_plan: "docs/plan.md"
   target_tasks: "docs/plan.md"
 
@@ -9,7 +9,7 @@ summary:
   covered_plan_items: 17
   missing_plan_items: 0
   coverage_percentage: 100.0
-  total_tasks_generated: 32
+  total_tasks_generated: 34
   orphan_tasks: 0
 
 phases:
@@ -28,7 +28,7 @@ phases:
       - item_id: "2.2"
         tasks: ["T007"]
       - item_id: "2.3"
-        tasks: ["T006", "T008"]
+        tasks: ["T006", "T008", "T033", "T034"]
       - item_id: "3.1"
         tasks: ["T009"]
       - item_id: "3.2"
@@ -39,14 +39,16 @@ phases:
       - item_id: "3.3"
         tasks: ["T012", "T013"]
       - item_id: "4.1"
-        tasks: ["T014"]
+        tasks: ["T014", "T033", "T034"]
       - item_id: "4.3"
         tasks: ["T015"]
   - phase_id: "Phase-4"
     phase_name: "Integrity Validation"
     items:
       - item_id: "2.3"
-        tasks: ["T016", "T017"]
+        tasks: ["T016", "T017", "T033", "T034"]
+      - item_id: "4.1"
+        tasks: ["T033", "T034"]
       - item_id: "4.3"
         tasks: ["T018"]
   - phase_id: "Phase-5"

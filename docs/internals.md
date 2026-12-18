@@ -16,13 +16,14 @@ uses the files and code in this order:
 
 1. `resq/cli.py` reads the command and its options.
 2. `resq/config.py` checks the file paths and settings.
-3. `resq/reporting/baseline.py` reads expected table row counts and optional
-   relationship rules.
+3. `resq/reporting/baseline.py` reads expected table row counts, optional
+   relationship rules, and optional expected values for selected records.
 4. `resq/engine/lifecycle.py` starts a temporary, network-isolated PostgreSQL
    container and mounts the backup file read-only.
-5. `resq/databases/postgres.py` restores the backup and reads table row counts.
-6. `resq/engine/pipeline.py` compares actual counts and configured record
-   relationships with the baseline, then removes the temporary container.
+5. `resq/databases/postgres.py` restores the backup, counts rows, and reads
+   selected record values.
+6. `resq/engine/pipeline.py` compares counts, relationships, and selected
+   values with the baseline, then removes the temporary container.
 7. The reporting files write JSON and Markdown results under `reports/`.
 
 Application smoke tests run in a temporary Docker container on the private
@@ -129,9 +130,9 @@ Small files that let you try ResQ without supplying your own backup.
 
 - **`demo_backup.sql`** — A PostgreSQL SQL backup that creates two tables and
   adds two customers and three orders.
-- **`demo_baseline.json`** — The expected row counts for the demo backup
-  (two customers and three orders) and a rule checking that each order points
-  to an existing customer.
+- **`demo_baseline.json`** — Expected row counts (two customers and three
+  orders), a rule checking that each order points to an existing customer,
+  and the expected name for customer ID 1.
 - **`demo_smoke.yaml`** — A PostgreSQL application-container command that reads
   the temporary database and counts customers.
 
@@ -178,7 +179,8 @@ Code for database-specific restore and query operations.
 - **`base.py`** — Defines the common database-adapter actions and the result
   returned from a database command.
 - **`postgres.py`** — Restores `.sql` files with `psql`, restores `.dump` files
-  with `pg_restore`, and counts rows in named tables.
+  with `pg_restore`, counts rows, checks relationships, and reads selected
+  record fields.
 
 ### `resq/engine/`
 
@@ -188,8 +190,9 @@ Code that runs the test and manages the temporary database.
 - **`lifecycle.py`** — Finds or downloads the PostgreSQL Docker image, starts
   an isolated container, mounts the backup read-only, and waits for PostgreSQL
   to finish starting.
-- **`pipeline.py`** — Runs the checks in order, compares row counts, records
-  errors and restore time, and removes the container after success or failure.
+- **`pipeline.py`** — Runs the checks in order, compares row counts,
+  relationships, and selected record values, records errors and restore time,
+  and removes the container after success or failure.
 
 ### `resq/reporting/`
 
@@ -197,7 +200,7 @@ Code for reading the expected data and saving the results.
 
 - **`__init__.py`** — Marks this folder as a Python package.
 - **`baseline.py`** — Reads the JSON baseline and checks table names, expected
-  row counts, and optional record relationships before Docker starts.
+  row counts, relationship rules, and record assertions before Docker starts.
 - **`file_writer.py`** — Writes report text to a temporary file first, then
   replaces the final file only after the write succeeds.
 - **`json_report.py`** — Saves a machine-readable JSON report.

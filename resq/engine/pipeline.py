@@ -1,6 +1,7 @@
+import json
+import uuid
 from datetime import datetime, timezone
 from time import monotonic
-import uuid
 
 import docker
 
@@ -26,6 +27,22 @@ def _add_failure(report: ValidationReport, name: str, error: Exception | str) ->
     )
 
 
+def _json_values_match(expected: object, actual: object) -> bool:
+    if isinstance(expected, bool) or isinstance(actual, bool):
+        return type(expected) is bool and type(actual) is bool and expected == actual
+    if isinstance(expected, (int, float)) and isinstance(actual, (int, float)):
+        return expected == actual
+    if isinstance(expected, dict) and isinstance(actual, dict):
+        return expected.keys() == actual.keys() and all(
+            _json_values_match(expected[key], actual[key]) for key in expected
+        )
+    if isinstance(expected, list) and isinstance(actual, list):
+        return len(expected) == len(actual) and all(
+            _json_values_match(left, right) for left, right in zip(expected, actual)
+        )
+    return type(expected) is type(actual) and expected == actual
+
+
 def run_validation(config: ValidationConfig) -> ValidationReport:
     baseline = load_baseline(config.baseline)
     smoke = load_smoke_config(config.smoke_config) if config.smoke_config else None
@@ -44,8 +61,9 @@ def run_validation(config: ValidationConfig) -> ValidationReport:
             name="Baseline",
             passed=True,
             message=(
-                f"Loaded expected row counts for {len(baseline.table_counts)} table(s) "
-                f"and {len(baseline.relationships)} relationship check(s)."
+                f"Loaded {len(baseline.table_counts)} table-count check(s), "
+                f"{len(baseline.relationships)} relationship check(s), and "
+                f"{len(baseline.records)} record check(s)."
             ),
         )
     )
@@ -184,6 +202,86 @@ def run_validation(config: ValidationConfig) -> ValidationReport:
                     ),
                     expected=0,
                     actual=missing_count,
+                )
+            )
+
+        for assertion in baseline.records:
+            key_text = ", ".join(
+                f"{column}={value!r}" for column, value in assertion.key.items()
+            )
+            name = f"Record: {assertion.table} where {key_text}"
+            result = adapter.read_record_values(container, assertion)
+            if result.exit_code != 0:
+                report.checks.append(
+                    CheckResult(
+                        name=name,
+                        passed=False,
+                        message=_short_message(result.output)
+                        or f"Could not read record values (exit code {result.exit_code}).",
+                        expected=assertion.values,
+                    )
+                )
+                continue
+            try:
+                actual_result = json.loads(result.output)
+                if not isinstance(actual_result, dict):
+                    raise ValueError("Unexpected record query result.")
+                matches = actual_result["matches"]
+                rows = actual_result["rows"]
+                if (
+                    isinstance(matches, bool)
+                    or not isinstance(matches, int)
+                    or not isinstance(rows, list)
+                    or any(not isinstance(row, list) for row in rows)
+                ):
+                    raise ValueError("Unexpected record query result.")
+            except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+                report.checks.append(
+                    CheckResult(
+                        name=name,
+                        passed=False,
+                        message=f"Could not read actual record values: {exc}",
+                        expected=assertion.values,
+                    )
+                )
+                continue
+
+            if matches != 1:
+                report.checks.append(
+                    CheckResult(
+                        name=name,
+                        passed=False,
+                        message=f"Expected one matching record, found {matches}.",
+                        expected=assertion.values,
+                        actual={"matches": matches, "rows": rows},
+                    )
+                )
+                continue
+            if len(rows) != 1 or len(rows[0]) != len(assertion.values):
+                report.checks.append(
+                    CheckResult(
+                        name=name,
+                        passed=False,
+                        message="Could not read the expected fields from the matching record.",
+                        expected=assertion.values,
+                        actual={"matches": matches, "rows": rows},
+                    )
+                )
+                continue
+
+            actual_values = dict(zip(assertion.values, rows[0], strict=True))
+            values_match = _json_values_match(assertion.values, actual_values)
+            report.checks.append(
+                CheckResult(
+                    name=name,
+                    passed=values_match,
+                    message=(
+                        "Expected values match the restored record."
+                        if values_match
+                        else "Expected values do not match the restored record."
+                    ),
+                    expected=assertion.values,
+                    actual=actual_values,
                 )
             )
 

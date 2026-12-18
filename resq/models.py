@@ -12,7 +12,7 @@ class ConfigurationError(ResQError):
 
 
 class BaselineError(ResQError):
-    """Raised when the expected row-count file is invalid."""
+    """Raised when the baseline file is invalid."""
 
 
 class SmokeTestError(ResQError):
@@ -37,9 +37,17 @@ class RelationshipRule:
 
 
 @dataclass(frozen=True)
+class RecordAssertion:
+    table: str
+    key: dict[str, Any]
+    values: dict[str, Any]
+
+
+@dataclass(frozen=True)
 class Baseline:
     table_counts: dict[str, int]
     relationships: tuple[RelationshipRule, ...] = ()
+    records: tuple[RecordAssertion, ...] = ()
 
 
 @dataclass

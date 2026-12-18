@@ -1,10 +1,11 @@
+import json
 import re
 from typing import Any
 
 from docker.models.containers import Container
 
 from resq.databases.base import CommandResult
-from resq.models import RelationshipRule
+from resq.models import RecordAssertion, RelationshipRule
 
 _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -39,6 +40,14 @@ def _quoted_column_name(column_name: str) -> str:
     if not _IDENTIFIER.fullmatch(column_name):
         raise ValueError(f"Invalid column name '{column_name}'.")
     return f'"{column_name}"'
+
+
+def _jsonb_literal(value: Any) -> str:
+    serialized = json.dumps(value, separators=(",", ":"), allow_nan=False)
+    tag = "resq_json"
+    while f"${tag}$" in serialized:
+        tag += "_"
+    return f"${tag}${serialized}${tag}$::jsonb"
 
 
 class PostgresAdapter:
@@ -97,6 +106,46 @@ class PostgresAdapter:
             f"SELECT 1 FROM {target_table} AS target_row "
             f"WHERE target_row.{target_column} = source_row.{source_column}"
             ")"
+        )
+        command = [
+            "psql",
+            "--no-psqlrc",
+            "--quiet",
+            "--tuples-only",
+            "--no-align",
+            "--username=resq",
+            "--dbname=resq",
+            "--command",
+            query,
+        ]
+        return _run(container, command)
+
+    def read_record_values(
+        self, container: Container, assertion: RecordAssertion
+    ) -> CommandResult:
+        table = _quoted_table_name(assertion.table)
+        key_conditions = []
+        for column, value in assertion.key.items():
+            quoted_column = _quoted_column_name(column)
+            if value is None:
+                key_conditions.append(f"record_row.{quoted_column} IS NULL")
+            else:
+                key_conditions.append(
+                    f"to_jsonb(record_row.{quoted_column}) "
+                    f"IS NOT DISTINCT FROM {_jsonb_literal(value)}"
+                )
+
+        value_columns = ", ".join(
+            f"to_jsonb(record_row.{_quoted_column_name(column)})"
+            for column in assertion.values
+        )
+        query = (
+            "SELECT jsonb_build_object("
+            "'matches', COUNT(*), "
+            "'rows', COALESCE("
+            f"jsonb_agg(jsonb_build_array({value_columns})), '[]'::jsonb"
+            "))::text "
+            f"FROM {table} AS record_row WHERE {' AND '.join(key_conditions)}"
         )
         command = [
             "psql",

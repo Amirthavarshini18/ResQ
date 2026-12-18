@@ -65,6 +65,7 @@ A baseline is a JSON file that lists expected results, such as:
 - required tables
 - expected row counts
 - relationships between records
+- expected values for selected records
 
 The baseline file looks like this:
 
@@ -81,6 +82,17 @@ The baseline file looks like this:
       "references_table": "customers",
       "references_column": "id"
     }
+  ],
+  "records": [
+    {
+      "table": "customers",
+      "key": {
+        "id": 1
+      },
+      "values": {
+        "name": "Avery"
+      }
+    }
   ]
 }
 ```
@@ -89,6 +101,12 @@ This relationship rule checks that every non-NULL `orders.customer_id` value
 matches an `id` in `customers`. For example, an order for customer `42` fails
 if there is no customer with ID `42`. This works even if the database does not
 define a foreign-key constraint. The `relationships` list is optional.
+
+The record rule checks the actual name for customer `id` 1. Its `key` fields
+identify a row, and its `values` object lists the fields that must match. A
+record check fails if the key matches no row, matches more than one row, or
+any listed value is different. You can list multiple key fields for a
+combined key. The `records` list is also optional.
 
 For example:
 
@@ -141,6 +159,7 @@ Both reports include:
 - Measures restoration time
 - Compares real row counts with expected row counts
 - Can check that configured record references point to existing rows
+- Can compare selected fields with expected values for specific records
 - Can run an optional command in an application Docker image
 - Produces Markdown and JSON reports
 - Uses a scriptable command-line interface
@@ -156,10 +175,11 @@ It supports:
 - PostgreSQL `.sql` files
 
 The adapter contract is in `resq/databases/base.py`. An adapter must know how
-to restore a backup and count rows in a table. PostgreSQL implements this
-contract in `resq/databases/postgres.py`. Other databases are not supported
-yet; adding one also requires wiring its adapter and settings into the
-validation pipeline.
+to restore a backup, count rows, check record relationships, and read selected
+record values. PostgreSQL implements this contract in
+`resq/databases/postgres.py`. Other databases are not supported yet; adding
+one also requires wiring its adapter and settings into the validation
+pipeline.
 
 ## Requirements
 
@@ -202,8 +222,8 @@ image.
 
 For your own data, replace the example paths with your PostgreSQL `.sql` or
 `.dump` file and a baseline that describes its expected table counts. You can
-also add relationship rules for important links between records. A different
-PostgreSQL image can be selected with `--postgres-image`.
+also add relationship rules and expected field values for important records.
+A different PostgreSQL image can be selected with `--postgres-image`.
 
 The command can also accept:
 
@@ -265,8 +285,9 @@ The JSON report has `schema_version` (currently `1`), `backup`, `passed`,
 `cleanup_complete`, and a `checks` list. Each check has a `name`, `passed`,
 `message`, `expected`, and `actual`; expected and actual values are `null`
 when they do not apply. For relationship checks, `expected` is `0` and
-`actual` is the number of records that refer to missing records. Durations are
-`null` when that step did not run or did not complete.
+`actual` is the number of records that refer to missing records. For record
+checks, `expected` and `actual` contain the selected field values. Durations
+are `null` when that step did not run or did not complete.
 
 For example, one check in a JSON report looks like this:
 
@@ -332,9 +353,9 @@ and container cleanup.
 
 ResQ is in early development. It can restore PostgreSQL `.sql` and `.dump`
 backups in a temporary Docker container, compare table row counts and
-configured record relationships with a JSON baseline, run optional
-application Docker smoke tests, and create JSON and Markdown reports.
-Additional database support is not implemented yet.
+configured record relationships and field values with a JSON baseline, run
+optional application Docker smoke tests, and create JSON and Markdown
+reports. Additional database support is not implemented yet.
 
 The smoke-test feature runs a command from a Docker image; ResQ does not
 include a sample application or automatically test a web page. The command

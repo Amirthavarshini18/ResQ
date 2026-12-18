@@ -1,8 +1,9 @@
 import json
 import re
 from pathlib import Path
+from typing import Any
 
-from resq.models import Baseline, BaselineError, RelationshipRule
+from resq.models import Baseline, BaselineError, RecordAssertion, RelationshipRule
 
 _IDENTIFIER = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -22,6 +23,20 @@ def _validate_column_name(value: object, label: str) -> str:
     if not isinstance(value, str) or not _IDENTIFIER.fullmatch(value):
         raise BaselineError(f"Invalid {label} column name '{value}'.")
     return value
+
+
+def _validate_record_fields(value: object, label: str) -> dict[str, Any]:
+    if not isinstance(value, dict) or not value:
+        raise BaselineError(f"Record {label} must be a non-empty object.")
+    fields: dict[str, Any] = {}
+    for raw_column, expected_value in value.items():
+        column = _validate_column_name(raw_column, label)
+        try:
+            json.dumps(expected_value, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise BaselineError(f"Record {label} values must be valid JSON values.") from exc
+        fields[column] = expected_value
+    return fields
 
 
 def load_baseline(path: Path) -> Baseline:
@@ -73,4 +88,25 @@ def load_baseline(path: Path) -> Baseline:
                 ),
             )
         )
-    return Baseline(tables, tuple(relationships))
+
+    raw_records = content.get("records", [])
+    if not isinstance(raw_records, list):
+        raise BaselineError("Baseline 'records' must be a list.")
+
+    records: list[RecordAssertion] = []
+    record_keys = {"table", "key", "values"}
+    for index, raw_record in enumerate(raw_records, start=1):
+        if not isinstance(raw_record, dict):
+            raise BaselineError(f"Baseline record check {index} must be an object.")
+        if set(raw_record) != record_keys:
+            raise BaselineError(
+                f"Baseline record check {index} must contain exactly: table, key, values."
+            )
+        records.append(
+            RecordAssertion(
+                table=_validate_table_name(raw_record["table"]),
+                key=_validate_record_fields(raw_record["key"], "key"),
+                values=_validate_record_fields(raw_record["values"], "expected values"),
+            )
+        )
+    return Baseline(tables, tuple(relationships), tuple(records))

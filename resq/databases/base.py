@@ -3,7 +3,7 @@ from typing import Protocol
 
 from docker.models.containers import Container
 
-from resq.models import RelationshipRule
+from resq.models import RecordAssertion, RelationshipRule
 
 
 @dataclass(frozen=True)
@@ -19,4 +19,8 @@ class DatabaseAdapter(Protocol):
 
     def count_missing_references(
         self, container: Container, relationship: RelationshipRule
+    ) -> CommandResult: ...
+
+    def read_record_values(
+        self, container: Container, assertion: RecordAssertion
     ) -> CommandResult: ...
