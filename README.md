@@ -88,16 +88,20 @@ In this example, 200 orders are missing.
 
 ### 5. Test the application
 
-Application checks are planned, but are not available yet.
+You can optionally run a command in a temporary Docker container against the
+restored database. This lets you check that an application command can start
+and use the restored data.
 
-Examples include:
+For example, a real application check might:
 
 - logging in
 - opening a customer page
 - retrieving an order
 - calling a core application endpoint
 
-Planned checks include login, opening customer records, and retrieving orders.
+The included demo only checks that PostgreSQL can count customers. It is an
+example of connecting to the restored database, not a test of a real
+application.
 
 ### 6. Create a report
 
@@ -106,14 +110,14 @@ ResQ creates two report formats:
 - **Markdown:** easy for people to read
 - **JSON:** easy for scripts and CI systems to process
 
-Every report shows:
+Both reports include:
 
-- whether restoration succeeded
-- restoration time
-- data differences
-- Docker cleanup status
-- an overall pass or fail result
-- application test results once smoke tests are added
+- overall pass or fail
+- backup path and run start time
+- each check's result and details
+- expected and actual row counts when available
+- restore duration and cleanup status
+- smoke-test duration when a smoke test ran
 
 ## Main features
 
@@ -122,10 +126,10 @@ Every report shows:
 - Restores and validates PostgreSQL backups
 - Measures restoration time
 - Compares real row counts with expected row counts
+- Can run an optional command in an application Docker image
 - Produces Markdown and JSON reports
 - Uses a scriptable command-line interface
-- Supports adding database adapters later
-- Application smoke tests are planned but not available yet
+- Has a database-adapter interface for future database support
 
 ## Initial database support
 
@@ -136,7 +140,11 @@ It supports:
 - PostgreSQL `.dump` files
 - PostgreSQL `.sql` files
 
-Other databases can be added later through a database adapter.
+The adapter contract is in `resq/databases/base.py`. An adapter must know how
+to restore a backup and count rows in a table. PostgreSQL implements this
+contract in `resq/databases/postgres.py`. Other databases are not supported
+yet; adding one also requires wiring its adapter and settings into the
+validation pipeline.
 
 ## Requirements
 
@@ -170,10 +178,12 @@ The smoke YAML contains an application image, command, optional environment
 values, and a timeout. ResQ injects `DATABASE_URL`, `PGHOST`, `PGPORT`,
 `PGDATABASE`, `PGUSER`, `PGPASSWORD`, and `RESQ_DATABASE_*` variables.
 
-ResQ starts a PostgreSQL container with no network access, mounts the backup
-read-only, checks the table row counts, removes the temporary container, and
-writes JSON and Markdown reports to `./reports/`. The first run may download
-the PostgreSQL Docker image.
+With a smoke test, ResQ starts the restored database and the smoke-test
+container on a private temporary network. Without a smoke test, the database
+container has no network. In both cases, the backup is mounted read-only and
+the temporary resources are removed when the run finishes. Reports go to
+`./reports/` by default. The first run may download the PostgreSQL Docker
+image.
 
 For your own data, replace the example paths with your PostgreSQL `.sql` or
 `.dump` file and a baseline that describes its expected table counts. A
@@ -189,6 +199,90 @@ The command can also accept:
 A YAML settings file can contain `backup`, `baseline`, `output`, `database`,
 `postgres_image`, and `smoke`. Relative file paths in that file are resolved from the
 folder containing the YAML file.
+
+## Configure a smoke test
+
+Pass a YAML file with `--smoke`. It must name a Docker image and a command to
+run inside that image:
+
+```yaml
+image: my-application:latest
+command:
+  - python
+  - -m
+  - my_app.backup_check
+environment:
+  APP_MODE: validation
+timeout_seconds: 60
+```
+
+Settings:
+
+- `image` (**required**) is the application or test Docker image.
+- `command` (**required**) is either one command string or a list of command
+  parts. ResQ does not run it through a shell, so use a list for commands with
+  arguments.
+- `environment` is an optional map of extra environment variables.
+- `timeout_seconds` is an optional positive whole number. It defaults to `60`.
+
+ResQ supplies temporary database connection variables, including
+`DATABASE_URL`, the standard `PG*` variables, and `RESQ_DATABASE_*` variables.
+The smoke-test container can use them to connect to the restored database;
+do not put production connection details in this file. The command succeeds
+when it exits with status `0`; a non-zero status fails the validation.
+
+The command may include placeholders such as `{RESQ_DATABASE_HOST}` and
+`{RESQ_DATABASE_NAME}`; ResQ fills these in with the temporary database
+details. The included [`demo_smoke.yaml`](examples/demo_smoke.yaml) uses
+PostgreSQL's `psql` command to count customers. That repeats a simple data
+check, so use a command that exercises your own application's important
+behavior for a meaningful application smoke test.
+
+## Reports
+
+Each validation run that produces a report writes both formats to the output
+folder (default: `./reports/`). Each filename includes the run time and a
+unique suffix. Use `--output <folder>` to choose another folder.
+
+The JSON report has `schema_version` (currently `1`), `backup`, `passed`,
+`started_at`, `restore_duration_seconds`, `smoke_duration_seconds`,
+`cleanup_complete`, and a `checks` list. Each check has a `name`, `passed`,
+`message`, `expected`, and `actual`; expected and actual values are `null`
+when they do not apply. Durations are `null` when that step did not run or did
+not complete.
+
+For example, one check in a JSON report looks like this:
+
+```json
+{
+  "schema_version": 1,
+  "backup": "examples/demo_backup.sql",
+  "passed": true,
+  "restore_duration_seconds": 1.23,
+  "checks": [
+    {
+      "name": "Table: customers",
+      "passed": true,
+      "message": "Row count matches.",
+      "expected": 2,
+      "actual": 2
+    }
+  ],
+  "cleanup_complete": true,
+  "started_at": "2026-12-18T09:00:00+00:00",
+  "smoke_duration_seconds": null
+}
+```
+
+The Markdown report shows the same run summary and a table of checks, with
+expected and actual values where available. Both reports are written through
+a temporary file and replaced into place only after writing succeeds.
+
+The command-line exit codes are:
+
+- `0`: all validation checks passed and cleanup completed
+- `1`: a validation check failed
+- `2`: configuration, input, or report-writing error
 
 ## Install for development
 
@@ -224,17 +318,20 @@ backups in a temporary Docker container, compare table row counts with a JSON
 baseline, run optional application Docker smoke tests, and create JSON and
 Markdown reports. Additional database support is not implemented yet.
 
+The smoke-test feature runs a command from a Docker image; ResQ does not
+include a sample application or automatically test a web page. The command
+must perform the application check you care about.
+
 More project documentation:
 
 - [Implementation plan](docs/plan.md)
 - [Technical decisions](docs/research.md)
 - [Project internals](docs/internals.md)
 
-The next work is to build:
+Possible future work includes:
 
-1. application smoke tests
-2. deeper data integrity checks
-3. database adapters beyond PostgreSQL
+1. deeper data integrity checks
+2. database adapters beyond PostgreSQL
 
 ## Safety
 

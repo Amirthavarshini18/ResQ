@@ -209,4 +209,4 @@ No existing migration rule matches this project. No framework-specific rule appl
 - [x] T029 [Plan:6.2] Add real PostgreSQL Docker integration fixtures in tests/integration/conftest.py
 - [x] T030 [Plan:6.2] Test SQL and .dump restore, invalid SQL, missing table, row-count mismatch, and cleanup in tests/integration/test_docker_restore.py
 - [x] T031 [P] [Plan:6.3] Document installation, Docker prerequisites, CLI usage, and baseline format in README.md
-- [ ] T032 [P] [Plan:6.3] Document smoke-test configuration, report schema, supported formats, and adapter extensibility in README.md
+- [x] T032 [P] [Plan:6.3] Document smoke-test configuration, report schema, supported formats, and adapter extensibility in README.md
